@@ -4,7 +4,12 @@
 --// ERROR GUARD: any section that fails is reported in the console AND on screen, the rest keeps running
 _G.__NORMS_GUARD = function(name, f)
     local ok, err = xpcall(f, function(e) return debug.traceback(tostring(e), 2) end)
-    if not ok then
+    if ok then
+        print("[NORMS] " .. name .. " OK")
+        pcall(function()
+            game:GetService("StarterGui"):SetCore("SendNotification", {Title = "NORMS", Text = name .. " loaded OK", Duration = 4})
+        end)
+    else
         warn("[NORMS] section '" .. name .. "' FAILED:\n" .. tostring(err))
         pcall(function()
             game:GetService("StarterGui"):SetCore("SendNotification", {
