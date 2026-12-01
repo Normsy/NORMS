@@ -1,6 +1,21 @@
 --// THIS IS PH
 --// THIS IS PH
 
+--// ERROR GUARD: any section that fails is reported in the console AND on screen, the rest keeps running
+_G.__NORMS_GUARD = function(name, f)
+    local ok, err = xpcall(f, function(e) return debug.traceback(tostring(e), 2) end)
+    if not ok then
+        warn("[NORMS] section '" .. name .. "' FAILED:\n" .. tostring(err))
+        pcall(function()
+            game:GetService("StarterGui"):SetCore("SendNotification", {
+                Title = "NORMS error: " .. name,
+                Text = tostring(err):sub(1, 180),
+                Duration = 20,
+            })
+        end)
+    end
+end
+
 --// REMOTE RENAMING SETUP (RUNS FIRST UPON EXECUTION)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Communication = ReplicatedStorage:WaitForChild("Communication")
@@ -200,35 +215,6 @@ local function GetHorseInfo(rawName)
     return cleaned, "Low", Color3.fromRGB(52, 211, 153)
 end
 
---// HORSE SPECIES CHECK: only real horses/donkeys/mules are scanned (cows, dogs, etc. are skipped)
-Stable.Species = setmetatable({}, {__mode = "k"})
-function Stable.IsHorse(node, name)
-    if Stable.Species[node] then return true end
-    local ok = false
-    local lower = (tostring(name or ""):lower())
-    local lowerNode = (tostring(node.Name):lower())
-    if lower:find("horse", 1, true) or lower:find("donkey", 1, true) or lower:find("mule", 1, true)
-        or lower:find("hinny", 1, true) or lower:find("reindeer", 1, true) then
-        ok = true
-    else
-        for breed in pairs(RarityData) do
-            local b = breed:lower()
-            if lower:find(b, 1, true) or lowerNode:find(b, 1, true) then ok = true break end
-        end
-    end
-    if not ok then
-        -- horse-only data: mane/tail colour variants
-        local raw = node:GetAttribute("Data")
-        if type(raw) == "string" then
-            ok = (raw:find("maneColour", 1, true) or raw:find("tailColour", 1, true)) and true or false
-        elseif type(raw) == "table" and type(raw.variants) == "table" then
-            ok = (raw.variants.maneColour or raw.variants.tailColour) and true or false
-        end
-    end
-    if ok then Stable.Species[node] = true end
-    return ok
-end
-
 --// VOLCANO ISLAND - REMOVE LAVAPARTS ON EXECUTION
 -- Removes Workspace.Islands["Volcano Island"].LavaParts when the script starts.
 local function RemoveVolcanoLavaParts()
@@ -280,23 +266,6 @@ local LastScanTick = 0
 
 --// SCAN GATE: while Locked (during any tween) NO scan runs, the last result is reused.
 Stable.Gate = {Locked = false}
-
---// ISLAND MULTI-SELECT: empty set = All Islands
-Stable.Sel = {}
-Stable.SelCount = 0
-function Stable.SyncSel()
-    local names = {}
-    for k in pairs(Stable.Sel) do names[#names + 1] = k end
-    table.sort(names)
-    Stable.SelCount = #names
-    if #names == 0 then SelectedMainIsland = "All Islands"
-    elseif #names == 1 then SelectedMainIsland = names[1]
-    else SelectedMainIsland = #names .. " islands" end
-    return SelectedMainIsland
-end
-function Stable.IsSel(name)
-    return next(Stable.Sel) == nil or Stable.Sel[name] == true
-end
 
 local function ClearCache()
     if Stable.Gate.Locked then return end
@@ -478,7 +447,7 @@ local SettingTabCorner = Instance.new("UICorner")
 SettingTabCorner.CornerRadius = UDim.new(0, 8)
 SettingTabCorner.Parent = SettingTabBtn
 
-;(function()
+;_G.__NORMS_GUARD("section 1", function()
     local sub = Instance.new("TextLabel")
     sub.Name = "Subtitle"
     sub.Size = UDim2.new(0, 120, 1, 0)
@@ -509,7 +478,7 @@ SettingTabCorner.Parent = SettingTabBtn
     tabPad.PaddingLeft = UDim.new(0, 3)
     tabPad.PaddingRight = UDim.new(0, 3)
     tabPad.Parent = TabBar
-end)()
+end)
 
 local LeftPanel = Instance.new("ScrollingFrame")
 LeftPanel.Name = "LeftPanel"
@@ -757,7 +726,7 @@ FilterToggleBtn.Font = Enum.Font.GothamBold
 FilterToggleBtn.TextXAlignment = Enum.TextXAlignment.Left
 FilterToggleBtn.Parent = FilterCard
 
-;(function()
+;_G.__NORMS_GUARD("section 2", function()
     for _, b in ipairs({AutoToggleBtn, FilterToggleBtn}) do
         local pad = Instance.new("UIPadding")
         pad.PaddingLeft = UDim.new(0, 10)
@@ -769,7 +738,7 @@ FilterToggleBtn.Parent = FilterCard
         st.Thickness = 1
         st.Parent = card
     end
-end)()
+end)
 
 local RarityFilterContainer = Instance.new("Frame")
 RarityFilterContainer.Name = "RarityFilterContainer"
@@ -1905,16 +1874,6 @@ SortListLayout.SortOrder = Enum.SortOrder.LayoutOrder
 SortListLayout.Parent = SortDropdownList
 
 
-function Stable.RefreshChecks()
-    for _, child in ipairs(SortDropdownList:GetChildren()) do
-        if child:IsA("TextButton") then
-            local on = (child.Name == "All Islands" and Stable.SelCount == 0) or Stable.Sel[child.Name] == true
-            child.Text = (on and "[x] " or "[ ] ") .. child.Name
-            child.TextColor3 = on and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(160, 166, 186)
-        end
-    end
-end
-
 local function RebuildDropdownOptions()
     for _, child in ipairs(SortDropdownList:GetChildren()) do
         if child:IsA("TextButton") then
@@ -1956,22 +1915,14 @@ local function RebuildDropdownOptions()
         sOptBtn.Parent = SortDropdownList
 
         sOptBtn.MouseButton1Click:Connect(function()
-            -- MULTI SELECT: tap to toggle, list stays open. "All Islands" clears the selection.
-            if mode == "All Islands" then
-                table.clear(Stable.Sel)
-            elseif Stable.Sel[mode] then
-                Stable.Sel[mode] = nil
-            else
-                Stable.Sel[mode] = true
-            end
-            Stable.SyncSel()
-            SortBtn.Text = "Island: " .. SelectedMainIsland .. " v"
-            Stable.RefreshChecks()
+            SelectedMainIsland = mode
+            SortBtn.Text = "Island: " .. mode .. " v"
+            IsSortDropdownOpen = false
+            SortDropdownList.Visible = false
             ClearCache()
             SavePersistentConfig()
         end)
     end
-    Stable.RefreshChecks()
 end
 RebuildDropdownOptions()
 
@@ -2155,18 +2106,16 @@ local function GetWorldHorses()
     if not islands then return horses end
 
     local foldersToScan = {}
-    if next(Stable.Sel) == nil then
+    if SelectedMainIsland == "All Islands" then
         for _, folder in ipairs(islands:GetChildren()) do
             if folder:IsA("Folder") or folder:IsA("Model") then
                 table.insert(foldersToScan, folder)
             end
         end
     else
-        for islandName in pairs(Stable.Sel) do
-            local targetFolder = islands:FindFirstChild(islandName)
-            if targetFolder then
-                table.insert(foldersToScan, targetFolder)
-            end
+        local targetFolder = islands:FindFirstChild(SelectedMainIsland)
+        if targetFolder then
+            table.insert(foldersToScan, targetFolder)
         end
     end
 
@@ -2217,7 +2166,7 @@ local function GetWorldHorses()
                                 end)
                                 local finalBreedName, rarityName, rarityColor = GetHorseInfo(displayBreedName)
                                 local hasUniqueHair, uniqueHairText = checkUniqueHair(node)
-                                if Stable.IsHorse(node, displayBreedName) and RarityFilters[rarityName] then
+                                if RarityFilters[rarityName] then
                                     table.insert(horses, {
                                         Model = node,
                                         UID = Stable.Get(node),
@@ -2469,7 +2418,6 @@ SavePersistentConfig = function()
                 LassoType = LassoNameBox.Text,
                 LassoUID = ConfiguredLassoUID or "",
                 SelectedIsland = SelectedMainIsland,
-                SelectedIslands = (function() local t = {} for k in pairs(Stable.Sel) do t[#t + 1] = k end table.sort(t) return t end)(),
                 TweenSpeed = TWEEN_SPEED,
                 RarityFilters = RarityFilters,
                 AutoFarmEnabled = AutoFarmEnabled,
@@ -2517,18 +2465,10 @@ LoadPersistentConfig = function()
                         lassoUI.Text = decoded.LassoUID
                     end
                 end
-                if type(decoded.SelectedIslands) == "table" then
-                    table.clear(Stable.Sel)
-                    for _, n in ipairs(decoded.SelectedIslands) do
-                        if type(n) == "string" then Stable.Sel[n] = true end
-                    end
-                elseif decoded.SelectedIsland and decoded.SelectedIsland ~= "All Islands" then
-                    table.clear(Stable.Sel)
-                    Stable.Sel[decoded.SelectedIsland] = true
+                if decoded.SelectedIsland then
+                    SelectedMainIsland = decoded.SelectedIsland
+                    SortBtn.Text = "Island: " .. SelectedMainIsland .. " v"
                 end
-                Stable.SyncSel()
-                SortBtn.Text = "Island: " .. SelectedMainIsland .. " v"
-                pcall(Stable.RefreshChecks)
                 if decoded.TweenSpeed then
                     TWEEN_SPEED = tonumber(decoded.TweenSpeed) or 90
                     TweenSpeedLabel.Text = "Tween Speed (" .. tostring(TWEEN_SPEED) .. ")"
@@ -2619,7 +2559,7 @@ LoadPersistentConfig()
 --// Wrapped in a function so it does not use any of the main chunk's
 --// 200 local slots.
 --// ============================================================================
-;(function()
+;_G.__NORMS_GUARD("section 3", function()
 
 local C = {
     card = Color3.fromRGB(22, 24, 33),
@@ -3149,7 +3089,6 @@ function A.isHorse(item)
     return false
 end
 
--- Accessories: any non-horse inventory item whose type/category text mentions "accessor"
 local function hasAccessoryText(t, depth, seen)
     if type(t) ~= "table" or depth > 3 or seen[t] then return false end
     seen[t] = true
@@ -3186,13 +3125,42 @@ function A.itemTraits(item)
     return traitsFrom(item.variants or item.Variants, item.isNatDyed)
 end
 
-function A.matches(cat, u, co, m, d, h, a, hw)
+-- breed rarity (Low / Mid / High / Special) of an inventory horse, nil if the breed is unknown
+function A.itemRarity(item)
+    local texts = {}
+    local function grab(t)
+        if type(t) ~= "table" then return end
+        for _, f in ipairs(BREED_FIELDS) do
+            if type(t[f]) == "string" then texts[#texts + 1] = normText(t[f]) end
+        end
+    end
+    grab(item)
+    local itemId = item.id or item.ID or item.Id
+    local info = itemId and A.getInfo(itemId) or nil
+    grab(info)
+    local pId = item.pId or item.PId or item.pid
+    if info then pId = pId or info.pId or info.PId or info.pid end
+    if pId then grab(A.getInfo(pId)) end
+    local bestLen, bestRarity = 0, nil
+    for _, text in ipairs(texts) do
+        for breed, data in pairs(RarityData) do
+            local b = normText(breed)
+            if #b > bestLen and text:find(b, 1, true) then
+                bestLen, bestRarity = #b, data.Rarity
+            end
+        end
+    end
+    return bestRarity
+end
+
+function A.matches(cat, u, co, m, d, h, a, hw, rar)
     if cat == "All" then return true end
     -- NORMAL filter = "sell everything except the keepers":
-    -- KEEP: Island Unique Hair, Natural Dyed, Mismatched (and horned Autumn/Halloween).
-    -- SELL: normal, orange coat, low horned, non-horned Autumn, non-horned Halloween.
+    -- KEEP: Island Unique Hair, Mismatched, Natural Dyed Mid/High/Special, horned Autumn/Halloween.
+    -- SELL: normal, orange coat, low horned, Low natural dyed, non-horned Autumn/Halloween.
     if cat == "Normal Horse" then
-        if u or d or m then return false end
+        if u or m then return false end
+        if d then return rar == "Low" end
         if h and (a or hw) then return false end
         return true
     end
@@ -3364,14 +3332,11 @@ function A.sell(isAuto)
                             list[#list + 1] = uid
                             A.qty[tostring(uid)] = A.accessoryQty(item)
                         end
-                    elseif category == "All" or A.isHorse(item) then
-                        if category == "All" and not A.isHorse(item) then
-                            -- "All" stays horses only (accessories have their own filter)
-                        else
-                            local u, co, m, d, h, a, hw = A.itemTraits(item)
-                            if A.matches(category, u, co, m, d, h, a, hw) then
-                                list[#list + 1] = uid
-                            end
+                    elseif A.isHorse(item) then
+                        local u, co, m, d, h, a, hw = A.itemTraits(item)
+                        local rar = (category == "Normal Horse" and d) and A.itemRarity(item) or nil
+                        if A.matches(category, u, co, m, d, h, a, hw, rar) then
+                            list[#list + 1] = uid
                         end
                     end
                 end
@@ -4103,7 +4068,7 @@ end
 
 task.spawn(A.refreshInv)
 
-end)()
+end)
 
 --// ============================================================================
 --// AUTO PATROL ADD-ON
@@ -4112,7 +4077,7 @@ end)()
 --// If a horse shows up while patrolling, the tween stops, the main engine
 --// catches it, and when no horse is left the patrol resumes at the same point.
 --// ============================================================================
-;(function()
+;_G.__NORMS_GUARD("section 4", function()
 
 local Route = {
     {
@@ -4321,19 +4286,14 @@ task.spawn(function()
 
         if AutoFarmEnabled and not ActiveWalkTarget and getChar() and not anyHorse() then
             pcall(function()
-                -- only patrol the islands selected in the dropdown (none selected = all)
                 local guard = 0
-                while guard < #Route and (#Route[routeIdx].Points == 0 or not Stable.IsSel(Route[routeIdx].Island)) do
+                while #Route[routeIdx].Points == 0 and guard < #Route do
                     routeIdx = routeIdx % #Route + 1
                     pointIdx = 1
                     guard += 1
                 end
                 local stop = Route[routeIdx]
-                if #stop.Points == 0 or not Stable.IsSel(stop.Island) then
-                    patrolStatus("PATROL: no patrol points for the selected island(s)")
-                    task.wait(1)
-                    return
-                end
+                if #stop.Points == 0 then task.wait(1) return end
                 if pointIdx > #stop.Points then pointIdx = 1 end
                 local pos = stop.Points[pointIdx]
                 local label = string.format("%s point %d/%d", stop.Island, pointIdx, #stop.Points)
@@ -4362,7 +4322,7 @@ task.spawn(function()
     end
 end)
 
-end)()
+end)
 
 
 --// MAIN ENGINE LOOP
@@ -4626,7 +4586,7 @@ end)
 --// ============================================================================
 --// GOD MODE: avatar cannot die (client side, best effort)
 --// ============================================================================
-;(function()
+;_G.__NORMS_GUARD("section 5", function()
     local conns = {}
     local function apply(char)
         for _, c in ipairs(conns) do c:Disconnect() end
@@ -4648,7 +4608,7 @@ end)
     end
     if LocalPlayer.Character then task.spawn(apply, LocalPlayer.Character) end
     LocalPlayer.CharacterAdded:Connect(apply)
-end)()
+end)
 
 
 -- Delta Executor Anti-AFK Script (Integrated with PlayerAdded & Custom Handler)
