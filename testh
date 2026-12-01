@@ -1,6 +1,17 @@
 --// THIS IS PH
 --// THIS IS PH
 
+--// ERROR GUARD (global on purpose: the main chunk is at Lua's 200-local limit)
+_G.__NORMS_GUARD = function(name, f)
+    local ok, err = xpcall(f, function(e) return debug.traceback(tostring(e), 2) end)
+    if not ok then
+        warn("[NORMS] " .. name .. " FAILED:\n" .. tostring(err))
+        pcall(function()
+            game:GetService("StarterGui"):SetCore("SendNotification", {Title = "NORMS error: " .. name, Text = tostring(err):sub(1, 190), Duration = 25})
+        end)
+    end
+end
+
 --// REMOTE RENAMING SETUP (RUNS FIRST UPON EXECUTION)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Communication = ReplicatedStorage:WaitForChild("Communication")
@@ -123,6 +134,23 @@ local UNIQUE_HAIR_VALUES = {
     ["zebra"] = true,
 }
 
+--// PERF: stable per-model IDs + cached hair results (weak tables, no leaks)
+Stable = {   -- global on purpose: the main chunk is at Lua's 200-local limit
+    Ids = setmetatable({}, {__mode = "k"}),
+    Hair = setmetatable({}, {__mode = "k"}),
+    N = 0,
+    NcParts = {},
+}
+function Stable.Get(m)
+    local id = Stable.Ids[m]
+    if not id then
+        Stable.N += 1
+        id = m.Name .. "_" .. Stable.N
+        Stable.Ids[m] = id
+    end
+    return id
+end
+
 local function normalizeValue(val)
     if type(val) ~= "string" then return "" end
     return string.lower(string.gsub(val, "%s+", ""))
@@ -131,6 +159,9 @@ end
 local function checkUniqueHair(horseModel)
     local dataAttr = horseModel:GetAttribute("Data")
     if not dataAttr then return false, "X" end
+
+    local cached = Stable.Hair[horseModel]
+    if cached and cached.raw == dataAttr then return cached.has, cached.text end
 
     local data
     if type(dataAttr) == "string" then
@@ -148,8 +179,9 @@ local function checkUniqueHair(horseModel)
     local maneColour = normalizeValue(variants.maneColour)
     local tailColour = normalizeValue(variants.tailColour)
 
-    local hasUniqueHair = UNIQUE_HAIR_VALUES[maneColour] or UNIQUE_HAIR_VALUES[tailColour] or false
+    local hasUniqueHair = (UNIQUE_HAIR_VALUES[maneColour] or UNIQUE_HAIR_VALUES[tailColour]) and true or false
     local uniqueHairText = hasUniqueHair and "✓" or "X"
+    Stable.Hair[horseModel] = {raw = dataAttr, has = hasUniqueHair, text = uniqueHairText}
     return hasUniqueHair, uniqueHairText
 end
 
@@ -223,13 +255,17 @@ local SelectedMainIsland = "All Islands"
 
 local ManualIslandList = {
     "Mainland", "Blizzard Island", "Forest Island", "Royal Island", "Desert Island",
-    "Glacier Island", "Mountain Island", "Jungle Island", "Lunar Islands", "Volcano Island"
+    "Glacier Island", "Mountain Island", "Jungle Island", "Lunar Islands", "Volcano Island", "Haunted Island"
 }
 
 local HorseCache = {}
 local LastScanTick = 0
 
+--// SCAN GATE: while Locked (during any tween) NO scan runs, the last result is reused.
+Stable.Gate = {Locked = false}
+
 local function ClearCache()
+    if Stable.Gate.Locked then return end
     table.clear(HorseCache)
     LastScanTick = 0
 end
@@ -239,26 +275,30 @@ local SavePersistentConfig
 local LoadPersistentConfig
 local CONFIG_FILE_NAME = "HorseTracker_Config.json"
 
---// NO-CLIP FUNCTIONS
+--// NO-CLIP FUNCTIONS (cached part list: no per-frame table allocation)
 local noclipConnection = nil
 local function EnableNoClip(char)
     if noclipConnection then noclipConnection:Disconnect() end
+    if Stable.NcConn then Stable.NcConn:Disconnect() end
+    table.clear(Stable.NcParts)
+    for _, p in ipairs(char:GetDescendants()) do
+        if p:IsA("BasePart") then Stable.NcParts[#Stable.NcParts + 1] = p end
+    end
+    Stable.NcConn = char.DescendantAdded:Connect(function(p)
+        if p:IsA("BasePart") then Stable.NcParts[#Stable.NcParts + 1] = p end
+    end)
     noclipConnection = RunService.Stepped:Connect(function()
-        if char and char.Parent then
-            for _, part in ipairs(char:GetDescendants()) do
-                if part:IsA("BasePart") then
-                    part.CanCollide = false
-                end
-            end
+        for i = #Stable.NcParts, 1, -1 do
+            local p = Stable.NcParts[i]
+            if p.Parent then p.CanCollide = false else table.remove(Stable.NcParts, i) end
         end
     end)
 end
 
 local function DisableNoClip(char)
-    if noclipConnection then
-        noclipConnection:Disconnect()
-        noclipConnection = nil
-    end
+    if noclipConnection then noclipConnection:Disconnect() noclipConnection = nil end
+    if Stable.NcConn then Stable.NcConn:Disconnect() Stable.NcConn = nil end
+    table.clear(Stable.NcParts)
     if char and char.Parent then
         for _, part in ipairs(char:GetDescendants()) do
             if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
@@ -403,7 +443,7 @@ local SettingTabCorner = Instance.new("UICorner")
 SettingTabCorner.CornerRadius = UDim.new(0, 8)
 SettingTabCorner.Parent = SettingTabBtn
 
-;(function()
+;_G.__NORMS_GUARD("section 1", function()
     local sub = Instance.new("TextLabel")
     sub.Name = "Subtitle"
     sub.Size = UDim2.new(0, 120, 1, 0)
@@ -434,7 +474,7 @@ SettingTabCorner.Parent = SettingTabBtn
     tabPad.PaddingLeft = UDim.new(0, 3)
     tabPad.PaddingRight = UDim.new(0, 3)
     tabPad.Parent = TabBar
-end)()
+end)
 
 local LeftPanel = Instance.new("ScrollingFrame")
 LeftPanel.Name = "LeftPanel"
@@ -637,7 +677,7 @@ local function StartCatchWatchdog()
                 StatusText.Text = old .. " [" .. tostring(seconds) .. "s]"
             end
 
-            task.wait(0.05)
+            task.wait(0.25)
         end
     end)
 end
@@ -682,7 +722,7 @@ FilterToggleBtn.Font = Enum.Font.GothamBold
 FilterToggleBtn.TextXAlignment = Enum.TextXAlignment.Left
 FilterToggleBtn.Parent = FilterCard
 
-;(function()
+;_G.__NORMS_GUARD("section 2", function()
     for _, b in ipairs({AutoToggleBtn, FilterToggleBtn}) do
         local pad = Instance.new("UIPadding")
         pad.PaddingLeft = UDim.new(0, 10)
@@ -694,7 +734,7 @@ FilterToggleBtn.Parent = FilterCard
         st.Thickness = 1
         st.Parent = card
     end
-end)()
+end)
 
 local RarityFilterContainer = Instance.new("Frame")
 RarityFilterContainer.Name = "RarityFilterContainer"
@@ -2049,9 +2089,13 @@ local function IsInShop(node)
 end
 
 --// RECURSIVE HORSE SCAN ENGINE
---// (cache check removed: every call is a fresh, accurate scan)
+--// (short 0.25s cache so the many loops don't each do a full world scan)
 local function GetWorldHorses()
+    if Stable.Gate.Locked then return HorseCache end
     local currentTime = tick()
+    if LastScanTick ~= 0 and currentTime - LastScanTick < 0.25 then
+        return HorseCache
+    end
 
     local horses = {}
     local islands = Workspace:FindFirstChild("Islands")
@@ -2121,7 +2165,7 @@ local function GetWorldHorses()
                                 if RarityFilters[rarityName] then
                                     table.insert(horses, {
                                         Model = node,
-                                        UID = node.Name .. "_" .. tostring(math.floor(pivot.Position.X)) .. "_" .. tostring(math.floor(pivot.Position.Z)),
+                                        UID = Stable.Get(node),
                                         Name = finalBreedName,
                                         Rarity = rarityName,
                                         RarityColor = rarityColor,
@@ -2511,7 +2555,7 @@ LoadPersistentConfig()
 --// Wrapped in a function so it does not use any of the main chunk's
 --// 200 local slots.
 --// ============================================================================
-;(function()
+;_G.__NORMS_GUARD("section 3", function()
 
 local C = {
     card = Color3.fromRGB(22, 24, 33),
@@ -2532,6 +2576,8 @@ local C = {
 local A = {}                       -- add-on functions / state
 local S = {                        -- selling state
     Remote = "Event1",
+    ShopRemote = "Event17",
+    ShopAmount = "1000",
     Category = "Normal Horse",
     Loaded = false,
     AutoOn = false,
@@ -2625,6 +2671,8 @@ function A.save()
             writefile(ADDON_CFG, HttpService:JSONEncode({
                 SellRemote = S.Remote,
                 SellCategory = S.Category,
+                ShopRemote = S.ShopRemote,
+                ShopAmount = S.ShopAmount,
             }))
         end
     end)
@@ -2635,6 +2683,7 @@ end
 --// ============================================================================
 local SellPanel = newPanel("InventoryPanel")
 local SrvPanel = newPanel("ServerPanel")
+A.ShopPanel = newPanel("ShopPanel")
 
 local SellTabBtn = MainTabBtn:Clone()
 SellTabBtn.Name = "InventoryTabBtn"
@@ -2646,15 +2695,22 @@ SrvTabBtn.Name = "ServerTabBtn"
 SrvTabBtn.Text = "Server"
 SrvTabBtn.Parent = TabBar
 
+A.ShopTabBtn = MainTabBtn:Clone()
+A.ShopTabBtn.Name = "ShopTabBtn"
+A.ShopTabBtn.Text = "Shop & Craft"
+A.ShopTabBtn.Parent = TabBar
+
 TabBar.Size = UDim2.new(0, 340, 0, 32)
-for i, b in ipairs({MainTabBtn, SellTabBtn, SrvTabBtn, SettingTabBtn}) do
-    b.Size = UDim2.new(0.25, -3, 1, 0)
-    b.Position = UDim2.new(0.25 * (i - 1), 0, 0, 0)
-    b.TextSize = 12
+for i, b in ipairs({MainTabBtn, SellTabBtn, A.ShopTabBtn, SrvTabBtn, SettingTabBtn}) do
+    b.Size = UDim2.new(0.2, -3, 1, 0)
+    b.Position = UDim2.new(0.2 * (i - 1), 0, 0, 0)
+    b.TextSize = 10
+    b.TextScaled = false
 end
+A.ShopTabBtn.TextSize = 9
 
 local function setTabColors(active)
-    local map = {Main = MainTabBtn, Inventory = SellTabBtn, Server = SrvTabBtn, Settings = SettingTabBtn}
+    local map = {Main = MainTabBtn, Inventory = SellTabBtn, Shop = A.ShopTabBtn, Server = SrvTabBtn, Settings = SettingTabBtn}
     for name, b in pairs(map) do
         local on = (name == active)
         b.BackgroundColor3 = on and C.btn or Color3.fromRGB(17, 19, 26)
@@ -2668,7 +2724,11 @@ SwitchTab = function(tabName)
     origSwitchTab(tabName)
     SellPanel.Visible = false
     SrvPanel.Visible = false
-    if tabName == "Inventory" then
+    A.ShopPanel.Visible = false
+    if tabName == "Shop" then
+        SettingsPanel.Visible = false
+        A.ShopPanel.Visible = true
+    elseif tabName == "Inventory" then
         SettingsPanel.Visible = false
         SellPanel.Visible = true
         if not S.Loaded then A.refreshInv() end
@@ -2686,6 +2746,144 @@ end
 
 SellTabBtn.MouseButton1Click:Connect(function() SwitchTab("Inventory") end)
 SrvTabBtn.MouseButton1Click:Connect(function() SwitchTab("Server") end)
+A.ShopTabBtn.MouseButton1Click:Connect(function() SwitchTab("Shop") end)
+
+--// ============================================================================
+--// SHOP & CRAFT TAB: buy items in bulk (max 1000 per request, 0.5s between requests)
+--// ============================================================================
+local shopOk, shopErr = pcall(function()
+local SHOP_ITEMS = {
+    {name = "Ice Lasso", shop = "Glacier Island Shop", id = 6},
+}
+local SHOP_MAX_PER_BUY = 1000
+local SHOP_INTERVAL = 0.5
+A.shopItem = SHOP_ITEMS[1]
+A.shopBuying = false
+A.shopStop = false
+
+local shopCard = cardFrame(A.ShopPanel, 1, 168)
+cardTitle(shopCard, "SHOP")
+
+A.ShopItemBtn = btn(shopCard, A.shopItem.name .. " v", UDim2.new(0, 10, 0, 28), UDim2.new(0.55, -10, 0, 26), C.btn, C.green)
+A.ShopAmountBox = mk("TextBox", {
+    Text = S.ShopAmount,
+    PlaceholderText = "Amount",
+    ClearTextOnFocus = false,
+    Position = UDim2.new(0.55, 4, 0, 28),
+    Size = UDim2.new(0.45, -14, 0, 26),
+    BackgroundColor3 = C.field,
+    TextColor3 = C.white,
+    PlaceholderColor3 = C.muted,
+    TextSize = 12,
+    Font = Enum.Font.GothamBold,
+    BorderSizePixel = 0,
+}, shopCard)
+corner(A.ShopAmountBox, 7)
+
+A.ShopBuyBtn = btn(shopCard, "BUY", UDim2.new(0, 10, 0, 62), UDim2.new(1, -20, 0, 30), C.indigo)
+
+lbl(shopCard, "Buy Remote", UDim2.new(0, 10, 0, 102), UDim2.new(0.4, 0, 0, 16), 10, C.dim)
+A.ShopRemoteBox = mk("TextBox", {
+    Text = S.ShopRemote,
+    ClearTextOnFocus = false,
+    Position = UDim2.new(0.4, 0, 0, 98),
+    Size = UDim2.new(0.6, -10, 0, 22),
+    BackgroundColor3 = C.field,
+    TextColor3 = C.white,
+    TextSize = 11,
+    Font = Enum.Font.Gotham,
+    BorderSizePixel = 0,
+}, shopCard)
+corner(A.ShopRemoteBox, 7)
+
+A.ShopStatus = lbl(shopCard, "Ready. Max " .. SHOP_MAX_PER_BUY .. " per buy, 0.5s between buys.", UDim2.new(0, 10, 0, 126), UDim2.new(1, -20, 0, 36), 10, C.dim)
+
+-- item dropdown (opens over the card, one entry per shop item)
+A.ShopList = mk("Frame", {
+    Position = UDim2.new(0, 10, 0, 56),
+    Size = UDim2.new(0.55, -10, 0, #SHOP_ITEMS * 24),
+    BackgroundColor3 = C.card,
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 20,
+}, shopCard)
+corner(A.ShopList, 7)
+for i, it in ipairs(SHOP_ITEMS) do
+    local o = btn(A.ShopList, it.name, UDim2.new(0, 0, 0, (i - 1) * 24), UDim2.new(1, 0, 0, 24), C.btn, C.text)
+    o.ZIndex = 21
+    o.MouseButton1Click:Connect(function()
+        A.shopItem = it
+        A.ShopItemBtn.Text = it.name .. " v"
+        A.ShopList.Visible = false
+    end)
+end
+A.ShopItemBtn.MouseButton1Click:Connect(function()
+    A.ShopList.Visible = not A.ShopList.Visible
+end)
+
+function A.shopBuy()
+    if A.shopBuying then
+        A.shopStop = true
+        setStatus(A.ShopStatus, "Stopping after the current buy...", C.amber)
+        return
+    end
+
+    local amount = tonumber((tostring(A.ShopAmountBox.Text):gsub("[%s,]", "")))
+    if not amount or amount < 1 then
+        setStatus(A.ShopStatus, "Enter an amount of 1 or more.", C.red)
+        return
+    end
+    amount = math.floor(amount)
+
+    local remoteName = tostring(A.ShopRemoteBox.Text):gsub("%s", "")
+    local remote = Events:FindFirstChild(remoteName)
+    if not remote or not remote:IsA("RemoteEvent") then
+        setStatus(A.ShopStatus, remoteName .. " is not a RemoteEvent in Communication.Events.", C.red)
+        return
+    end
+    S.ShopRemote = remoteName
+    S.ShopAmount = tostring(amount)
+    A.save()
+
+    local item = A.shopItem
+    A.shopBuying = true
+    A.shopStop = false
+    A.ShopBuyBtn.Text = "STOP"
+    A.ShopBuyBtn.BackgroundColor3 = C.dark
+
+    task.spawn(function()
+        local remaining, bought, buys = amount, 0, 0
+        local totalBuys = math.ceil(amount / SHOP_MAX_PER_BUY)
+        while remaining > 0 and not A.shopStop do
+            local n = math.min(SHOP_MAX_PER_BUY, remaining)
+            buys += 1
+            setStatus(A.ShopStatus, string.format("Buying %s: buy %d/%d (%d)...  total so far: %d", item.name, buys, totalBuys, n, bought), C.amber)
+            local ok = pcall(function()
+                remote:FireServer("BuyShopItem", item.shop, item.id, n)
+            end)
+            if not ok then
+                setStatus(A.ShopStatus, "Buy request failed.", C.red)
+                break
+            end
+            bought += n
+            remaining -= n
+            if remaining > 0 then task.wait(SHOP_INTERVAL) end
+        end
+
+        if A.shopStop then
+            setStatus(A.ShopStatus, string.format("Stopped. Sent %d x %s.", bought, item.name), C.amber)
+        elseif remaining <= 0 then
+            setStatus(A.ShopStatus, string.format("Done. Sent %d x %s in %d buy(s).", bought, item.name, buys), C.green)
+        end
+        A.shopBuying = false
+        A.shopStop = false
+        A.ShopBuyBtn.Text = "BUY"
+        A.ShopBuyBtn.BackgroundColor3 = C.indigo
+    end)
+end
+A.ShopBuyBtn.MouseButton1Click:Connect(A.shopBuy)
+end)
+if not shopOk then warn("[NORMS] Shop & Craft tab failed: " .. tostring(shopErr)) end
 
 --// ============================================================================
 --// 2) SMART PRIORITY
@@ -2701,6 +2899,9 @@ local ORANGE = {
 
 -- Autumn: main colour / mane / tail is one of these (compared lowercase, no spaces)
 local AUTUMN = {pumpkin = true, applepie = true, autumnsilhouette = true}
+
+-- Halloween: main colour / mane / tail is one of these (lowercase, no spaces/apostrophes)
+local HALLOWEEN = {witchsbrew = true, hauntedghost = true, fruitbat = true, ghostly = true}
 
 local function norm(v)
     if v == nil then return "" end
@@ -2746,7 +2947,11 @@ local function traitsFrom(variants, natDyed)
     local dyed = natDyed ~= nil
     local horned = variants.hornColour ~= nil and tostring(variants.hornColour) ~= ""
     local autumn = (AUTUMN[norm(main)] or AUTUMN[norm(mane)] or AUTUMN[norm(tail)]) and true or false
-    return unique, coat, mismatch, dyed, horned, autumn
+    local function hw(v) return HALLOWEEN[(norm(v):gsub("[']", ""))] == true end
+    -- anything containing "ghostly" in mane/tail (ghostlyRed, ghostlyBlue, ...) is Halloween too
+    local function ghostly(v) return norm(v):find("ghostly", 1, true) ~= nil end
+    local halloween = (hw(main) or hw(mane) or hw(tail) or ghostly(mane) or ghostly(tail)) and true or false
+    return unique, coat, mismatch, dyed, horned, autumn, halloween
 end
 
 local function priorityOf(u, co, m, d, h, a)
@@ -2803,8 +3008,9 @@ ClearCache = function()
     A.lastWrap = 0
 end
 
--- every call is a fresh scan (no throttling) so the list is always accurate
+-- origGetHorses now has a 0.25s cache, so this wrapper is cheap
 GetWorldHorses = function()
+    if Stable.Gate.Locked and A.wrapCache then return A.wrapCache end
     local now = tick()
     local list = origGetHorses()
     for _, h in ipairs(list) do
@@ -2848,7 +3054,7 @@ end
 -- drop the current horse when a strictly higher priority one shows up (auto mode only)
 task.spawn(function()
     while ScreenGui.Parent do
-        task.wait(0.3)
+        task.wait(1)
         pcall(function()
             if AutoFarmEnabled and ActiveWalkTarget and ActiveWalkTarget.Parent then
                 local cur = horseStats(ActiveWalkTarget).Priority
@@ -2871,7 +3077,7 @@ end)
 --// 3) BETTER CURRENT-ISLAND DETECTION (nearest cached point)
 --// ============================================================================
 local IP = {points = {}, time = 0, rebuilding = false, lastName = nil, lastTime = 0, lastPos = nil}
-local CELL = 48
+local CELL = 128
 
 local function rebuildIslands(async)
     if IP.rebuilding then return end
@@ -3033,13 +3239,82 @@ function A.isHorse(item)
     return false
 end
 
+local function hasAccessoryText(t, depth, seen)
+    if type(t) ~= "table" or depth > 3 or seen[t] then return false end
+    seen[t] = true
+    for k, v in pairs(t) do
+        if type(v) == "string" then
+            if v:lower():find("accessor", 1, true) then return true end
+        elseif type(k) == "string" and k:lower():find("accessor", 1, true) and v then
+            return true
+        elseif type(v) == "table" and hasAccessoryText(v, depth + 1, seen) then
+            return true
+        end
+    end
+    return false
+end
+
+function A.isAccessory(item)
+    if type(item) ~= "table" or A.isHorse(item) then return false end
+    if hasAccessoryText(item, 0, {}) then return true end
+    local itemId = item.id or item.ID or item.Id
+    local info = itemId and A.getInfo(itemId) or nil
+    if info and hasAccessoryText(info, 0, {}) then return true end
+    return false
+end
+
+function A.accessoryQty(item)
+    for _, k in ipairs({"amount", "Amount", "count", "Count", "quantity", "Quantity", "qty"}) do
+        local v = item[k]
+        if type(v) == "number" and v >= 1 then return math.floor(v) end
+    end
+    return 1
+end
+
 function A.itemTraits(item)
     return traitsFrom(item.variants or item.Variants, item.isNatDyed)
 end
 
-function A.matches(cat, u, co, m, d, h, a)
+-- breed rarity (Low / Mid / High / Special) of an inventory horse, nil if the breed is unknown
+function A.itemRarity(item)
+    local texts = {}
+    local function grab(t)
+        if type(t) ~= "table" then return end
+        for _, f in ipairs(BREED_FIELDS) do
+            if type(t[f]) == "string" then texts[#texts + 1] = normText(t[f]) end
+        end
+    end
+    grab(item)
+    local itemId = item.id or item.ID or item.Id
+    local info = itemId and A.getInfo(itemId) or nil
+    grab(info)
+    local pId = item.pId or item.PId or item.pid
+    if info then pId = pId or info.pId or info.PId or info.pid end
+    if pId then grab(A.getInfo(pId)) end
+    local bestLen, bestRarity = 0, nil
+    for _, text in ipairs(texts) do
+        for breed, data in pairs(RarityData) do
+            local b = normText(breed)
+            if #b > bestLen and text:find(b, 1, true) then
+                bestLen, bestRarity = #b, data.Rarity
+            end
+        end
+    end
+    return bestRarity
+end
+
+function A.matches(cat, u, co, m, d, h, a, hw, rar)
     if cat == "All" then return true end
-    if cat == "Normal Horse" then return not (u or co or m or d or h or a) end
+    -- NORMAL filter = "sell everything except the keepers":
+    -- KEEP: Island Unique Hair, Mismatched, Natural Dyed Mid/High/Special, horned Autumn/Halloween.
+    -- SELL: normal, orange coat, low horned, Low natural dyed, non-horned Autumn/Halloween.
+    if cat == "Normal Horse" then
+        if u or m then return false end
+        if d then return rar == "Low" end
+        if h and (a or hw) then return false end
+        return true
+    end
+    if cat == "Halloween" then return hw == true end
     if cat == "Natural Dyed Hair" then return d end
     if cat == "Island Unique Hair" then return u end
     if cat == "Island Unique Coat" then return co end
@@ -3061,19 +3336,21 @@ function A.readInv()
 end
 
 --// ---- inventory UI
-local CATS = {"Normal Horse", "Natural Dyed Hair", "Island Unique Hair", "Island Unique Coat", "Mismatched Hair", "Horned", "Autumn", "All"}
+local CATS = {"Normal Horse", "Natural Dyed Hair", "Island Unique Hair", "Island Unique Coat", "Mismatched Hair", "Horned", "Autumn", "Halloween", "Accessories", "All"}
 local COUNT_ROWS = {
     {"Island Unique Hair", Color3.fromRGB(255, 70, 70)},
     {"Autumn", Color3.fromRGB(255, 215, 0)},
+    {"Halloween", Color3.fromRGB(255, 120, 0)},
     {"Island Unique Coat", Color3.fromRGB(255, 150, 40)},
     {"Mismatched Hair", Color3.fromRGB(60, 175, 255)},
     {"Natural Dyed Hair", Color3.fromRGB(70, 230, 90)},
     {"Horned", Color3.fromRGB(185, 80, 255)},
     {"Normal Horse", Color3.fromRGB(180, 185, 195)},
     {"Total Horse", Color3.fromRGB(235, 235, 240)},
+    {"Accessories", Color3.fromRGB(120, 220, 220)},
 }
 
-local countsCard = cardFrame(SellPanel, 1, 190)
+local countsCard = cardFrame(SellPanel, 1, 226)
 cardTitle(countsCard, "INVENTORY COUNTS")
 S.RefreshBtn = btn(countsCard, "Refresh", UDim2.new(1, -84, 0, 4), UDim2.new(0, 74, 0, 20), C.indigo)
 S.RefreshBtn.TextSize = 11
@@ -3083,7 +3360,7 @@ for i, r in ipairs(COUNT_ROWS) do
     lbl(countsCard, r[1], UDim2.new(0, 10, 0, y), UDim2.new(0.7, 0, 0, 16), 11, r[2], Enum.Font.GothamBold)
     S.CountLabels[r[1]] = lbl(countsCard, "0", UDim2.new(1, -70, 0, y), UDim2.new(0, 60, 0, 16), 11, C.white, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 end
-S.InvStatus = lbl(countsCard, "Inventory not loaded yet", UDim2.new(0, 10, 0, 172), UDim2.new(1, -20, 0, 14), 10, C.dim)
+S.InvStatus = lbl(countsCard, "Inventory not loaded yet", UDim2.new(0, 10, 0, 208), UDim2.new(1, -20, 0, 14), 10, C.dim)
 
 local sellCard = cardFrame(SellPanel, 2, 132)
 cardTitle(sellCard, "SELL FILTER")
@@ -3107,32 +3384,39 @@ S.FindBtn.Position = UDim2.new(1, -82, 0, 60)
 S.FindStatus.Text = "Sells 1 Normal Horse to test"
 
 --// ---- selling logic
+A.qty = {}
+
 function A.refreshCounts()
-    local c = {u = 0, co = 0, m = 0, d = 0, h = 0, a = 0, n = 0, t = 0}
+    local c = {u = 0, co = 0, m = 0, d = 0, h = 0, a = 0, hw = 0, n = 0, t = 0, ac = 0}
     if S.Loaded and type(S.Inventory) == "table" then
         for _, item in pairs(S.Inventory) do
-            if type(item) == "table" and A.isHorse(item) then
+            if type(item) == "table" and A.isAccessory(item) then
+                c.ac += A.accessoryQty(item)
+            elseif type(item) == "table" and A.isHorse(item) then
                 c.t += 1
-                local u, co, m, d, h, a = A.itemTraits(item)
+                local u, co, m, d, h, a, hw = A.itemTraits(item)
+                if hw then c.hw += 1 end
                 if u then c.u += 1 end
                 if co then c.co += 1 end
                 if m then c.m += 1 end
                 if d then c.d += 1 end
                 if h then c.h += 1 end
                 if a then c.a += 1 end
-                if not (u or co or m or d or h or a) then c.n += 1 end
+                if not (u or co or m or d or h or a or hw) then c.n += 1 end
             end
         end
     end
     local L = S.CountLabels
     L["Island Unique Hair"].Text = tostring(c.u)
     L["Autumn"].Text = tostring(c.a)
+    L["Halloween"].Text = tostring(c.hw)
     L["Island Unique Coat"].Text = tostring(c.co)
     L["Mismatched Hair"].Text = tostring(c.m)
     L["Natural Dyed Hair"].Text = tostring(c.d)
     L["Horned"].Text = tostring(c.h)
     L["Normal Horse"].Text = tostring(c.n)
     L["Total Horse"].Text = tostring(c.t)
+    L["Accessories"].Text = tostring(c.ac)
 end
 
 function A.refreshInv()
@@ -3192,10 +3476,18 @@ function A.sell(isAuto)
         local function collect(inv)
             local list = {}
             for uid, item in pairs(inv) do
-                if not failed[uid] and type(item) == "table" and A.isHorse(item) then
-                    local u, co, m, d, h, a = A.itemTraits(item)
-                    if A.matches(category, u, co, m, d, h, a) then
-                        list[#list + 1] = uid
+                if not failed[uid] and type(item) == "table" then
+                    if category == "Accessories" then
+                        if A.isAccessory(item) then
+                            list[#list + 1] = uid
+                            A.qty[tostring(uid)] = A.accessoryQty(item)
+                        end
+                    elseif A.isHorse(item) then
+                        local u, co, m, d, h, a, hw = A.itemTraits(item)
+                        local rar = (category == "Normal Horse" and d) and A.itemRarity(item) or nil
+                        if A.matches(category, u, co, m, d, h, a, hw, rar) then
+                            list[#list + 1] = uid
+                        end
                     end
                 end
             end
@@ -3218,7 +3510,7 @@ function A.sell(isAuto)
         -- fire one sell request, then wait until those horses leave the inventory
         local function sendAndVerify(list)
             local payload = {}
-            for _, uid in ipairs(list) do payload[tostring(uid)] = 1 end
+            for _, uid in ipairs(list) do payload[tostring(uid)] = A.qty[tostring(uid)] or 1 end
             remote:FireServer("SellItems", payload)
 
             local deadline = tick() + math.clamp(2.5 + #list * 0.08, 2.5, 10)
@@ -3360,8 +3652,8 @@ end)
 function A.findNormalKey(inv)
     for uid, item in pairs(inv) do
         if type(item) == "table" and A.isHorse(item) then
-            local u, co, m, d, h, a = A.itemTraits(item)
-            if not (u or co or m or d or h or a) then return uid end
+            local u, co, m, d, h, a, hw = A.itemTraits(item)
+            if not (u or co or m or d or h or a or hw) then return uid end
         end
     end
     return nil
@@ -3906,6 +4198,14 @@ pcall(function()
                 S.RemoteBox.Text = S.Remote
                 setStatus(S.FindStatus, "Saved: " .. S.Remote, C.green)
             end
+            if type(d.ShopRemote) == "string" and d.ShopRemote ~= "" then
+                S.ShopRemote = d.ShopRemote
+                A.ShopRemoteBox.Text = d.ShopRemote
+            end
+            if type(d.ShopAmount) == "string" and d.ShopAmount ~= "" then
+                S.ShopAmount = d.ShopAmount
+                A.ShopAmountBox.Text = d.ShopAmount
+            end
             A.updateSellStatus()
         end
     end
@@ -3926,18 +4226,16 @@ end
 
 task.spawn(A.refreshInv)
 
-end)()
+end)
 
 --// ============================================================================
 --// AUTO PATROL ADD-ON
---// Paste this right ABOVE:  --// MAIN ENGINE LOOP
---//
 --// Only runs when Auto is ON, nothing is being caught, and NO horse is scanned.
 --// Route: Jungle -> Lunar -> Volcano -> Jungle -> ...
 --// If a horse shows up while patrolling, the tween stops, the main engine
 --// catches it, and when no horse is left the patrol resumes at the same point.
 --// ============================================================================
-;(function()
+;_G.__NORMS_GUARD("section 4", function()
 
 local Route = {
     {
@@ -3986,6 +4284,12 @@ local Route = {
             Vector3.new(2723.383, 24.445, -7632.720),
         },
     },
+    -- HAUNTED ISLAND: add patrol points here (Vector3.new(x, y, z)). Empty = skipped.
+    {
+        Island = "Haunted Island",
+        Points = {
+        },
+    },
 }
 
 local PATROL_HEIGHT_OFFSET = 3     -- studs above each spawn point
@@ -3993,6 +4297,7 @@ local SCAN_PAUSE = 0.7             -- seconds to wait at each point so horses ca
 
 local routeIdx, pointIdx = 1, 1
 local patrolTween = nil
+local patrolHeld = false           -- true while the patrol has the character anchored
 
 local function patrolStatus(text)
     if StatusText then
@@ -4022,6 +4327,8 @@ local function getChar()
 end
 
 local function release()
+    patrolHeld = false
+    Stable.Gate.Locked = false
     if patrolTween then
         pcall(function() patrolTween:Cancel() end)
         patrolTween = nil
@@ -4079,6 +4386,7 @@ local function tweenToPoint(pos, label)
     root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
     root.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
     root.Anchored = true
+    patrolHeld = true
 
     local targetCF = CFrame.new(pos + Vector3.new(0, PATROL_HEIGHT_OFFSET, 0))
     local dist = (root.Position - targetCF.Position).Magnitude
@@ -4087,29 +4395,32 @@ local function tweenToPoint(pos, label)
         TweenInfo.new(math.max(dist / TWEEN_SPEED, 0.1), Enum.EasingStyle.Linear, Enum.EasingDirection.Out),
         {CFrame = targetCF}
     )
+    Stable.Gate.Locked = true          -- NO scanning while tweening
     patrolTween:Play()
     patrolStatus("PATROL: " .. label)
 
-    local lastScan = 0
     while patrolTween and patrolTween.PlaybackState == Enum.PlaybackState.Playing do
         if not AutoFarmEnabled or ActiveWalkTarget or hum.Health <= 0 then
+            Stable.Gate.Locked = false
             return false
         end
         root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-        if tick() - lastScan > 0.25 then
-            lastScan = tick()
-            if anyHorse() then return false end
-        end
         task.wait(0.03)
     end
     patrolTween = nil
 
-    -- short pause so nearby horses can load and get scanned
+    -- arrived at the point: scan ONCE now, wait for horses to stream in, scan ONCE more
+    Stable.Gate.Locked = false
+    ClearCache()
+    if anyHorse() then return false end             -- scan #1
     local t0 = tick()
     while tick() - t0 < SCAN_PAUSE do
-        if interrupted() then return false end
+        if (not AutoFarmEnabled) or ActiveWalkTarget ~= nil then return false end
         task.wait(0.1)
     end
+    ClearCache()
+    if anyHorse() then return false end             -- scan #2
+    Stable.Gate.Locked = true                          -- nothing here: stay locked until next arrival
     return true
 end
 
@@ -4126,9 +4437,22 @@ task.spawn(function()
     while ScreenGui.Parent do
         task.wait(0.25)
 
+        -- Auto was turned off while the patrol still held the character: free it
+        if patrolHeld and not AutoFarmEnabled and not ActiveWalkTarget then
+            release()
+        end
+
         if AutoFarmEnabled and not ActiveWalkTarget and getChar() and not anyHorse() then
             pcall(function()
+                local guard = 0
+                while #Route[routeIdx].Points == 0 and guard < #Route do
+                    routeIdx = routeIdx % #Route + 1
+                    pointIdx = 1
+                    guard += 1
+                end
                 local stop = Route[routeIdx]
+                if #stop.Points == 0 then task.wait(1) return end
+                if pointIdx > #stop.Points then pointIdx = 1 end
                 local pos = stop.Points[pointIdx]
                 local label = string.format("%s point %d/%d", stop.Island, pointIdx, #stop.Points)
 
@@ -4142,18 +4466,21 @@ task.spawn(function()
                 -- same point once the horse is caught and nothing else is scanned
             end)
 
-            -- if the main engine took over a horse, leave movement/noclip to it
-            if not interrupted() or not AutoFarmEnabled then
-                release()
-            else
-                task.wait(0.2)
-                if not ActiveWalkTarget then release() end
+            -- FIX: do NOT un-anchor between points (that caused the stutter/falling).
+            -- Only cancel our tween when something interrupted us; fully release when Auto is off.
+            if interrupted() then
+                Stable.Gate.Locked = false
+                if patrolTween then
+                    pcall(function() patrolTween:Cancel() end)
+                    patrolTween = nil
+                end
+                if not AutoFarmEnabled then release() end
             end
         end
     end
 end)
 
-end)()
+end)
 
 
 --// MAIN ENGINE LOOP
@@ -4303,6 +4630,7 @@ task.spawn(function()
 
                     local tweenInfo = TweenInfo.new(tweenTime, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
                     activeTween = TweenService:Create(rootPart, tweenInfo, {CFrame = targetCFrame})
+                    Stable.Gate.Locked = true          -- no scanning while tweening to the horse
                     activeTween:Play()
 
                     while activeTween and activeTween.PlaybackState == Enum.PlaybackState.Playing do
@@ -4315,6 +4643,7 @@ task.spawn(function()
                         task.wait(0.03)
                     end
 
+                    Stable.Gate.Locked = false         -- arrived: scanning allowed again while catching
                     if ActiveWalkTarget == activeHorse and activeHorse and activeHorse.Parent and humanoid.Health > 0 then
                         rootPart.CFrame = targetPart.CFrame * CFrame.new(0, 3, 0)
                         activeWeld = Instance.new("WeldConstraint")
@@ -4366,6 +4695,7 @@ task.spawn(function()
                 CatchCountdownRemaining = nil
             end)
 
+            Stable.Gate.Locked = false                 -- safety: never leave the gate locked
             if activeTween then pcall(function() activeTween:Cancel() end) end
             if activeWeld then activeWeld:Destroy() end
 
@@ -4394,7 +4724,7 @@ task.spawn(function()
             end
         end
 
-        task.wait(0.03)
+        task.wait(ActiveWalkTarget and 0.03 or 0.1)
     end
 end)
 
@@ -4407,8 +4737,35 @@ task.spawn(function()
         if CurrentTab == "Main" then
             pcall(RefreshList)
         end
-        task.wait(0.20)
+        task.wait(0.5)
     end
+end)
+
+--// ============================================================================
+--// GOD MODE: avatar cannot die (client side, best effort)
+--// ============================================================================
+;_G.__NORMS_GUARD("section 5", function()
+    local conns = {}
+    local function apply(char)
+        for _, c in ipairs(conns) do c:Disconnect() end
+        table.clear(conns)
+        local hum = char:WaitForChild("Humanoid", 10)
+        if not hum then return end
+        pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Dead, false) end)
+        pcall(function() hum.BreakJointsOnDeath = false end)
+        conns[#conns + 1] = hum.HealthChanged:Connect(function(h)
+            if h < hum.MaxHealth then
+                pcall(function() hum.Health = hum.MaxHealth end)
+            end
+        end)
+        conns[#conns + 1] = hum.StateChanged:Connect(function(_, new)
+            if new == Enum.HumanoidStateType.Dead then
+                pcall(function() hum:ChangeState(Enum.HumanoidStateType.GettingUp) end)
+            end
+        end)
+    end
+    if LocalPlayer.Character then task.spawn(apply, LocalPlayer.Character) end
+    LocalPlayer.CharacterAdded:Connect(apply)
 end)
 
 
