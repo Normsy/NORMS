@@ -1,6 +1,27 @@
 --// THIS IS PH
 --// THIS IS PH
 
+--// NORMS DIAGNOSTICS: progress + errors are shown on screen (and in the console)
+local function __notify(title, msg, dur)
+    pcall(function()
+        game:GetService("StarterGui"):SetCore("SendNotification", {Title = title, Text = tostring(msg):sub(1, 190), Duration = dur or 5})
+    end)
+end
+_G.__NORMS_MARK = function(name)
+    print("[NORMS] " .. name)
+    __notify("NORMS", name, 3)
+end
+_G.__NORMS_GUARD = function(name, f)
+    local ok, err = xpcall(f, function(e) return debug.traceback(tostring(e), 2) end)
+    if ok then
+        _G.__NORMS_MARK(name .. " OK")
+    else
+        warn("[NORMS] " .. name .. " FAILED:\n" .. tostring(err))
+        __notify("NORMS error: " .. name, err, 25)
+    end
+end
+_G.__NORMS_MARK("script started")
+local __mainOk, __mainErr = xpcall(function()
 --// REMOTE RENAMING SETUP (RUNS FIRST UPON EXECUTION)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Communication = ReplicatedStorage:WaitForChild("Communication")
@@ -23,6 +44,7 @@ for _, obj in ipairs(Events:GetChildren()) do
     end
 end
 
+_G.__NORMS_MARK("remotes ready")
 print("================================")
 print("REMOTE RENAME COMPLETE")
 print("Functions renamed:", functionIndex)
@@ -432,7 +454,7 @@ local SettingTabCorner = Instance.new("UICorner")
 SettingTabCorner.CornerRadius = UDim.new(0, 8)
 SettingTabCorner.Parent = SettingTabBtn
 
-;(function()
+;_G.__NORMS_GUARD("section 1", function()
     local sub = Instance.new("TextLabel")
     sub.Name = "Subtitle"
     sub.Size = UDim2.new(0, 120, 1, 0)
@@ -463,7 +485,7 @@ SettingTabCorner.Parent = SettingTabBtn
     tabPad.PaddingLeft = UDim.new(0, 3)
     tabPad.PaddingRight = UDim.new(0, 3)
     tabPad.Parent = TabBar
-end)()
+end)
 
 local LeftPanel = Instance.new("ScrollingFrame")
 LeftPanel.Name = "LeftPanel"
@@ -711,7 +733,7 @@ FilterToggleBtn.Font = Enum.Font.GothamBold
 FilterToggleBtn.TextXAlignment = Enum.TextXAlignment.Left
 FilterToggleBtn.Parent = FilterCard
 
-;(function()
+;_G.__NORMS_GUARD("section 2", function()
     for _, b in ipairs({AutoToggleBtn, FilterToggleBtn}) do
         local pad = Instance.new("UIPadding")
         pad.PaddingLeft = UDim.new(0, 10)
@@ -723,7 +745,7 @@ FilterToggleBtn.Parent = FilterCard
         st.Thickness = 1
         st.Parent = card
     end
-end)()
+end)
 
 local RarityFilterContainer = Instance.new("Frame")
 RarityFilterContainer.Name = "RarityFilterContainer"
@@ -2529,8 +2551,10 @@ LoadPersistentConfig = function()
     end)
 end
 
+_G.__NORMS_MARK("main UI built")
 -- Load persistent configuration upon script startup
 LoadPersistentConfig()
+_G.__NORMS_MARK("config loaded")
 
 --// ============================================================================
 --// NORMS ADD-ON
@@ -2544,7 +2568,7 @@ LoadPersistentConfig()
 --// Wrapped in a function so it does not use any of the main chunk's
 --// 200 local slots.
 --// ============================================================================
-;(function()
+;_G.__NORMS_GUARD("section 3", function()
 
 local C = {
     card = Color3.fromRGB(22, 24, 33),
@@ -2672,7 +2696,7 @@ end
 --// ============================================================================
 local SellPanel = newPanel("InventoryPanel")
 local SrvPanel = newPanel("ServerPanel")
-local ShopPanel = newPanel("ShopPanel")
+A.ShopPanel = newPanel("ShopPanel")
 
 local SellTabBtn = MainTabBtn:Clone()
 SellTabBtn.Name = "InventoryTabBtn"
@@ -2684,22 +2708,22 @@ SrvTabBtn.Name = "ServerTabBtn"
 SrvTabBtn.Text = "Server"
 SrvTabBtn.Parent = TabBar
 
-local ShopTabBtn = MainTabBtn:Clone()
-ShopTabBtn.Name = "ShopTabBtn"
-ShopTabBtn.Text = "Shop & Craft"
-ShopTabBtn.Parent = TabBar
+A.ShopTabBtn = MainTabBtn:Clone()
+A.ShopTabBtn.Name = "ShopTabBtn"
+A.ShopTabBtn.Text = "Shop & Craft"
+A.ShopTabBtn.Parent = TabBar
 
 TabBar.Size = UDim2.new(0, 340, 0, 32)
-for i, b in ipairs({MainTabBtn, SellTabBtn, ShopTabBtn, SrvTabBtn, SettingTabBtn}) do
+for i, b in ipairs({MainTabBtn, SellTabBtn, A.ShopTabBtn, SrvTabBtn, SettingTabBtn}) do
     b.Size = UDim2.new(0.2, -3, 1, 0)
     b.Position = UDim2.new(0.2 * (i - 1), 0, 0, 0)
     b.TextSize = 10
     b.TextScaled = false
 end
-ShopTabBtn.TextSize = 9
+A.ShopTabBtn.TextSize = 9
 
 local function setTabColors(active)
-    local map = {Main = MainTabBtn, Inventory = SellTabBtn, Shop = ShopTabBtn, Server = SrvTabBtn, Settings = SettingTabBtn}
+    local map = {Main = MainTabBtn, Inventory = SellTabBtn, Shop = A.ShopTabBtn, Server = SrvTabBtn, Settings = SettingTabBtn}
     for name, b in pairs(map) do
         local on = (name == active)
         b.BackgroundColor3 = on and C.btn or Color3.fromRGB(17, 19, 26)
@@ -2713,10 +2737,10 @@ SwitchTab = function(tabName)
     origSwitchTab(tabName)
     SellPanel.Visible = false
     SrvPanel.Visible = false
-    ShopPanel.Visible = false
+    A.ShopPanel.Visible = false
     if tabName == "Shop" then
         SettingsPanel.Visible = false
-        ShopPanel.Visible = true
+        A.ShopPanel.Visible = true
     elseif tabName == "Inventory" then
         SettingsPanel.Visible = false
         SellPanel.Visible = true
@@ -2735,11 +2759,12 @@ end
 
 SellTabBtn.MouseButton1Click:Connect(function() SwitchTab("Inventory") end)
 SrvTabBtn.MouseButton1Click:Connect(function() SwitchTab("Server") end)
-ShopTabBtn.MouseButton1Click:Connect(function() SwitchTab("Shop") end)
+A.ShopTabBtn.MouseButton1Click:Connect(function() SwitchTab("Shop") end)
 
 --// ============================================================================
 --// SHOP & CRAFT TAB: buy items in bulk (max 1000 per request, 0.5s between requests)
 --// ============================================================================
+local shopOk, shopErr = pcall(function()
 local SHOP_ITEMS = {
     {name = "Ice Lasso", shop = "Glacier Island Shop", id = 6},
 }
@@ -2749,7 +2774,7 @@ A.shopItem = SHOP_ITEMS[1]
 A.shopBuying = false
 A.shopStop = false
 
-local shopCard = cardFrame(ShopPanel, 1, 168)
+local shopCard = cardFrame(A.ShopPanel, 1, 168)
 cardTitle(shopCard, "SHOP")
 
 A.ShopItemBtn = btn(shopCard, A.shopItem.name .. " v", UDim2.new(0, 10, 0, 28), UDim2.new(0.55, -10, 0, 26), C.btn, C.green)
@@ -2870,6 +2895,8 @@ function A.shopBuy()
     end)
 end
 A.ShopBuyBtn.MouseButton1Click:Connect(A.shopBuy)
+end)
+if not shopOk then warn("[NORMS] Shop & Craft tab failed: " .. tostring(shopErr)) end
 
 --// ============================================================================
 --// 2) SMART PRIORITY
@@ -4212,7 +4239,7 @@ end
 
 task.spawn(A.refreshInv)
 
-end)()
+end)
 
 --// ============================================================================
 --// AUTO PATROL ADD-ON
@@ -4221,7 +4248,7 @@ end)()
 --// If a horse shows up while patrolling, the tween stops, the main engine
 --// catches it, and when no horse is left the patrol resumes at the same point.
 --// ============================================================================
-;(function()
+;_G.__NORMS_GUARD("section 4", function()
 
 local Route = {
     {
@@ -4466,7 +4493,7 @@ task.spawn(function()
     end
 end)
 
-end)()
+end)
 
 
 --// MAIN ENGINE LOOP
@@ -4730,7 +4757,7 @@ end)
 --// ============================================================================
 --// GOD MODE: avatar cannot die (client side, best effort)
 --// ============================================================================
-;(function()
+;_G.__NORMS_GUARD("section 5", function()
     local conns = {}
     local function apply(char)
         for _, c in ipairs(conns) do c:Disconnect() end
@@ -4752,7 +4779,7 @@ end)
     end
     if LocalPlayer.Character then task.spawn(apply, LocalPlayer.Character) end
     LocalPlayer.CharacterAdded:Connect(apply)
-end)()
+end)
 
 
 -- Delta Executor Anti-AFK Script (Integrated with PlayerAdded & Custom Handler)
@@ -4828,3 +4855,8 @@ end)
 
 --// THIS IS PH
 --// THIS IS PH
+end, function(e) return debug.traceback(tostring(e), 2) end)
+if not __mainOk then
+    warn("[NORMS] MAIN FAILED:\n" .. tostring(__mainErr))
+    __notify("NORMS MAIN error", __mainErr, 30)
+end
