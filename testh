@@ -243,7 +243,7 @@ local SelectedMainIsland = "All Islands"
 
 local ManualIslandList = {
     "Mainland", "Blizzard Island", "Forest Island", "Royal Island", "Desert Island",
-    "Glacier Island", "Mountain Island", "Jungle Island", "Lunar Islands", "Volcano Island", "Haunted Island"
+    "Glacier Island", "Mountain Island", "Jungle Island", "Lunar Islands", "Volcano Island"
 }
 
 local HorseCache = {}
@@ -2783,9 +2783,7 @@ local function traitsFrom(variants, natDyed)
     local horned = variants.hornColour ~= nil and tostring(variants.hornColour) ~= ""
     local autumn = (AUTUMN[norm(main)] or AUTUMN[norm(mane)] or AUTUMN[norm(tail)]) and true or false
     local function hw(v) return HALLOWEEN[(norm(v):gsub("[']", ""))] == true end
-    -- anything containing "ghostly" in mane/tail (ghostlyRed, ghostlyBlue, ...) is Halloween too
-    local function ghostly(v) return norm(v):find("ghostly", 1, true) ~= nil end
-    local halloween = (hw(main) or hw(mane) or hw(tail) or ghostly(mane) or ghostly(tail)) and true or false
+    local halloween = (hw(main) or hw(mane) or hw(tail)) and true or false
     return unique, coat, mismatch, dyed, horned, autumn, halloween
 end
 
@@ -3074,81 +3072,13 @@ function A.isHorse(item)
     return false
 end
 
-local function hasAccessoryText(t, depth, seen)
-    if type(t) ~= "table" or depth > 3 or seen[t] then return false end
-    seen[t] = true
-    for k, v in pairs(t) do
-        if type(v) == "string" then
-            if v:lower():find("accessor", 1, true) then return true end
-        elseif type(k) == "string" and k:lower():find("accessor", 1, true) and v then
-            return true
-        elseif type(v) == "table" and hasAccessoryText(v, depth + 1, seen) then
-            return true
-        end
-    end
-    return false
-end
-
-function A.isAccessory(item)
-    if type(item) ~= "table" or A.isHorse(item) then return false end
-    if hasAccessoryText(item, 0, {}) then return true end
-    local itemId = item.id or item.ID or item.Id
-    local info = itemId and A.getInfo(itemId) or nil
-    if info and hasAccessoryText(info, 0, {}) then return true end
-    return false
-end
-
-function A.accessoryQty(item)
-    for _, k in ipairs({"amount", "Amount", "count", "Count", "quantity", "Quantity", "qty"}) do
-        local v = item[k]
-        if type(v) == "number" and v >= 1 then return math.floor(v) end
-    end
-    return 1
-end
-
 function A.itemTraits(item)
     return traitsFrom(item.variants or item.Variants, item.isNatDyed)
 end
 
--- breed rarity (Low / Mid / High / Special) of an inventory horse, nil if the breed is unknown
-function A.itemRarity(item)
-    local texts = {}
-    local function grab(t)
-        if type(t) ~= "table" then return end
-        for _, f in ipairs(BREED_FIELDS) do
-            if type(t[f]) == "string" then texts[#texts + 1] = normText(t[f]) end
-        end
-    end
-    grab(item)
-    local itemId = item.id or item.ID or item.Id
-    local info = itemId and A.getInfo(itemId) or nil
-    grab(info)
-    local pId = item.pId or item.PId or item.pid
-    if info then pId = pId or info.pId or info.PId or info.pid end
-    if pId then grab(A.getInfo(pId)) end
-    local bestLen, bestRarity = 0, nil
-    for _, text in ipairs(texts) do
-        for breed, data in pairs(RarityData) do
-            local b = normText(breed)
-            if #b > bestLen and text:find(b, 1, true) then
-                bestLen, bestRarity = #b, data.Rarity
-            end
-        end
-    end
-    return bestRarity
-end
-
-function A.matches(cat, u, co, m, d, h, a, hw, rar)
+function A.matches(cat, u, co, m, d, h, a, hw)
     if cat == "All" then return true end
-    -- NORMAL filter = "sell everything except the keepers":
-    -- KEEP: Island Unique Hair, Mismatched, Natural Dyed Mid/High/Special, horned Autumn/Halloween.
-    -- SELL: normal, orange coat, low horned, Low natural dyed, non-horned Autumn/Halloween.
-    if cat == "Normal Horse" then
-        if u or m then return false end
-        if d then return rar == "Low" end
-        if h and (a or hw) then return false end
-        return true
-    end
+    if cat == "Normal Horse" then return not (u or co or m or d or h or a or hw) end
     if cat == "Halloween" then return hw == true end
     if cat == "Natural Dyed Hair" then return d end
     if cat == "Island Unique Hair" then return u end
@@ -3171,7 +3101,7 @@ function A.readInv()
 end
 
 --// ---- inventory UI
-local CATS = {"Normal Horse", "Natural Dyed Hair", "Island Unique Hair", "Island Unique Coat", "Mismatched Hair", "Horned", "Autumn", "Halloween", "Accessories", "All"}
+local CATS = {"Normal Horse", "Natural Dyed Hair", "Island Unique Hair", "Island Unique Coat", "Mismatched Hair", "Horned", "Autumn", "Halloween", "All"}
 local COUNT_ROWS = {
     {"Island Unique Hair", Color3.fromRGB(255, 70, 70)},
     {"Autumn", Color3.fromRGB(255, 215, 0)},
@@ -3182,10 +3112,9 @@ local COUNT_ROWS = {
     {"Horned", Color3.fromRGB(185, 80, 255)},
     {"Normal Horse", Color3.fromRGB(180, 185, 195)},
     {"Total Horse", Color3.fromRGB(235, 235, 240)},
-    {"Accessories", Color3.fromRGB(120, 220, 220)},
 }
 
-local countsCard = cardFrame(SellPanel, 1, 226)
+local countsCard = cardFrame(SellPanel, 1, 208)
 cardTitle(countsCard, "INVENTORY COUNTS")
 S.RefreshBtn = btn(countsCard, "Refresh", UDim2.new(1, -84, 0, 4), UDim2.new(0, 74, 0, 20), C.indigo)
 S.RefreshBtn.TextSize = 11
@@ -3195,7 +3124,7 @@ for i, r in ipairs(COUNT_ROWS) do
     lbl(countsCard, r[1], UDim2.new(0, 10, 0, y), UDim2.new(0.7, 0, 0, 16), 11, r[2], Enum.Font.GothamBold)
     S.CountLabels[r[1]] = lbl(countsCard, "0", UDim2.new(1, -70, 0, y), UDim2.new(0, 60, 0, 16), 11, C.white, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
 end
-S.InvStatus = lbl(countsCard, "Inventory not loaded yet", UDim2.new(0, 10, 0, 208), UDim2.new(1, -20, 0, 14), 10, C.dim)
+S.InvStatus = lbl(countsCard, "Inventory not loaded yet", UDim2.new(0, 10, 0, 190), UDim2.new(1, -20, 0, 14), 10, C.dim)
 
 local sellCard = cardFrame(SellPanel, 2, 132)
 cardTitle(sellCard, "SELL FILTER")
@@ -3219,15 +3148,11 @@ S.FindBtn.Position = UDim2.new(1, -82, 0, 60)
 S.FindStatus.Text = "Sells 1 Normal Horse to test"
 
 --// ---- selling logic
-A.qty = {}
-
 function A.refreshCounts()
-    local c = {u = 0, co = 0, m = 0, d = 0, h = 0, a = 0, hw = 0, n = 0, t = 0, ac = 0}
+    local c = {u = 0, co = 0, m = 0, d = 0, h = 0, a = 0, hw = 0, n = 0, t = 0}
     if S.Loaded and type(S.Inventory) == "table" then
         for _, item in pairs(S.Inventory) do
-            if type(item) == "table" and A.isAccessory(item) then
-                c.ac += A.accessoryQty(item)
-            elseif type(item) == "table" and A.isHorse(item) then
+            if type(item) == "table" and A.isHorse(item) then
                 c.t += 1
                 local u, co, m, d, h, a, hw = A.itemTraits(item)
                 if hw then c.hw += 1 end
@@ -3251,7 +3176,6 @@ function A.refreshCounts()
     L["Horned"].Text = tostring(c.h)
     L["Normal Horse"].Text = tostring(c.n)
     L["Total Horse"].Text = tostring(c.t)
-    L["Accessories"].Text = tostring(c.ac)
 end
 
 function A.refreshInv()
@@ -3311,18 +3235,10 @@ function A.sell(isAuto)
         local function collect(inv)
             local list = {}
             for uid, item in pairs(inv) do
-                if not failed[uid] and type(item) == "table" then
-                    if category == "Accessories" then
-                        if A.isAccessory(item) then
-                            list[#list + 1] = uid
-                            A.qty[tostring(uid)] = A.accessoryQty(item)
-                        end
-                    elseif A.isHorse(item) then
-                        local u, co, m, d, h, a, hw = A.itemTraits(item)
-                        local rar = (category == "Normal Horse" and d) and A.itemRarity(item) or nil
-                        if A.matches(category, u, co, m, d, h, a, hw, rar) then
-                            list[#list + 1] = uid
-                        end
+                if not failed[uid] and type(item) == "table" and A.isHorse(item) then
+                    local u, co, m, d, h, a, hw = A.itemTraits(item)
+                    if A.matches(category, u, co, m, d, h, a, hw) then
+                        list[#list + 1] = uid
                     end
                 end
             end
@@ -3345,7 +3261,7 @@ function A.sell(isAuto)
         -- fire one sell request, then wait until those horses leave the inventory
         local function sendAndVerify(list)
             local payload = {}
-            for _, uid in ipairs(list) do payload[tostring(uid)] = A.qty[tostring(uid)] or 1 end
+            for _, uid in ipairs(list) do payload[tostring(uid)] = 1 end
             remote:FireServer("SellItems", payload)
 
             local deadline = tick() + math.clamp(2.5 + #list * 0.08, 2.5, 10)
@@ -4111,12 +4027,6 @@ local Route = {
             Vector3.new(2723.383, 24.445, -7632.720),
         },
     },
-    -- HAUNTED ISLAND: add patrol points here (Vector3.new(x, y, z)). Empty = skipped.
-    {
-        Island = "Haunted Island",
-        Points = {
-        },
-    },
 }
 
 local PATROL_HEIGHT_OFFSET = 3     -- studs above each spawn point
@@ -4271,15 +4181,7 @@ task.spawn(function()
 
         if AutoFarmEnabled and not ActiveWalkTarget and getChar() and not anyHorse() then
             pcall(function()
-                local guard = 0
-                while #Route[routeIdx].Points == 0 and guard < #Route do
-                    routeIdx = routeIdx % #Route + 1
-                    pointIdx = 1
-                    guard += 1
-                end
                 local stop = Route[routeIdx]
-                if #stop.Points == 0 then task.wait(1) return end
-                if pointIdx > #stop.Points then pointIdx = 1 end
                 local pos = stop.Points[pointIdx]
                 local label = string.format("%s point %d/%d", stop.Island, pointIdx, #stop.Points)
 
