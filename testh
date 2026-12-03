@@ -2340,6 +2340,7 @@ end
 --// ============================================================================
 local SellPanel = newPanel("InventoryPanel")
 A.ShopPanel = newPanel("ShopPanel")
+A.TradePanel = newPanel("TradePanel")
 
 local SellTabBtn = MainTabBtn:Clone()
 SellTabBtn.Name = "InventoryTabBtn"
@@ -2351,9 +2352,14 @@ A.ShopTabBtn.Name = "ShopTabBtn"
 A.ShopTabBtn.Text = "Shop & Craft"
 A.ShopTabBtn.Parent = TabBar
 
+A.TradeTabBtn = MainTabBtn:Clone()
+A.TradeTabBtn.Name = "TradeTabBtn"
+A.TradeTabBtn.Text = "Trade"
+A.TradeTabBtn.Parent = TabBar
+
 -- balanced tab bar: 4 equal pills across the full width
 TabBar.Size = UDim2.new(1, -24, 0, 36)
-local tabList = {MainTabBtn, SellTabBtn, A.ShopTabBtn, SettingTabBtn}
+local tabList = {MainTabBtn, SellTabBtn, A.ShopTabBtn, A.TradeTabBtn, SettingTabBtn}
 for i, b in ipairs(tabList) do
     b.Size = UDim2.new(1 / #tabList, -5, 1, 0)
     b.Position = UDim2.new((i - 1) / #tabList, 2, 0, 0)
@@ -2368,7 +2374,7 @@ for i, b in ipairs(tabList) do
     st.Enabled = false
     st.Parent = b
 end
-Stable.TabBtns = {Main = MainTabBtn, Inventory = SellTabBtn, Shop = A.ShopTabBtn, Settings = SettingTabBtn}
+Stable.TabBtns = {Main = MainTabBtn, Inventory = SellTabBtn, Shop = A.ShopTabBtn, Trade = A.TradeTabBtn, Settings = SettingTabBtn}
 
 local function setTabColors(active)
     for name, b in pairs(Stable.TabBtns) do
@@ -2386,7 +2392,12 @@ SwitchTab = function(tabName)
     origSwitchTab(tabName)
     SellPanel.Visible = false
     A.ShopPanel.Visible = false
-    if tabName == "Shop" then
+    A.TradePanel.Visible = false
+    if tabName == "Trade" then
+        SettingsPanel.Visible = false
+        A.TradePanel.Visible = true
+        if A.fillPlayers then A.fillPlayers() end
+    elseif tabName == "Shop" then
         SettingsPanel.Visible = false
         A.ShopPanel.Visible = true
     elseif tabName == "Inventory" then
@@ -2399,131 +2410,319 @@ end
 
 SellTabBtn.MouseButton1Click:Connect(function() SwitchTab("Inventory") end)
 A.ShopTabBtn.MouseButton1Click:Connect(function() SwitchTab("Shop") end)
+A.TradeTabBtn.MouseButton1Click:Connect(function() SwitchTab("Trade") end)
 
 --// ============================================================================
---// SHOP & CRAFT TAB: buy items in bulk (max 1000 per request, 0.5s between requests)
+--// SHOP & CRAFT TAB (toggle rows): Buy Ice Shard (id 6), Buy Lasso (id 1), Craft (id 1243 x250)
+--//   Buy sends max 1000 per request, 0.2s apart. Craft spams when the box is blank/0.
 --// ============================================================================
 local shopOk, shopErr = pcall(function()
-local SHOP_ITEMS = {
-    {name = "Ice Lasso", shop = "Glacier Island Shop", id = 6},
-}
-local SHOP_MAX_PER_BUY = 1000
-local SHOP_INTERVAL = 0.5
-A.shopItem = SHOP_ITEMS[1]
-A.shopBuying = false
-A.shopStop = false
+local function parseAmount(text)
+    local digits = tostring(text or ""):gsub("[^%d]", "")
+    return tonumber(digits)
+end
 
-local shopCard = cardFrame(A.ShopPanel, 1, 168)
-cardTitle(shopCard, "SHOP")
+A.ShopActive = {}
+local function toggleRow(order, name, placeholder, onToggle)
+    local card = cardFrame(A.ShopPanel, order, 46)
+    local l = lbl(card, name, UDim2.new(0, 10, 0, 0), UDim2.new(0.34, 0, 1, 0), 11, C.text, Enum.Font.GothamBold)
+    l.TextYAlignment = Enum.TextYAlignment.Center
+    local box = mk("TextBox", {
+        Text = "",
+        PlaceholderText = placeholder,
+        ClearTextOnFocus = false,
+        Position = UDim2.new(0.36, 0, 0.5, -13),
+        Size = UDim2.new(0.64, -66, 0, 26),
+        BackgroundColor3 = C.field,
+        TextColor3 = C.white,
+        PlaceholderColor3 = C.muted,
+        TextSize = 11,
+        Font = Enum.Font.GothamBold,
+        BorderSizePixel = 0,
+    }, card)
+    corner(box, 6)
+    local sw = mk("TextButton", {
+        Text = "",
+        AutoButtonColor = false,
+        Position = UDim2.new(1, -50, 0.5, -10),
+        Size = UDim2.new(0, 40, 0, 20),
+        BackgroundColor3 = C.btn,
+        BorderSizePixel = 0,
+    }, card)
+    mk("UICorner", {CornerRadius = UDim.new(1, 0)}, sw)
+    local knob = mk("Frame", {
+        Position = UDim2.new(0, 3, 0.5, -7),
+        Size = UDim2.new(0, 14, 0, 14),
+        BackgroundColor3 = C.white,
+        BorderSizePixel = 0,
+    }, sw)
+    mk("UICorner", {CornerRadius = UDim.new(1, 0)}, knob)
+    local state = false
+    local function setState(v)
+        if state == v then return end
+        state = v
+        A.ShopActive[name] = v
+        TweenService:Create(sw, TweenInfo.new(0.15), {BackgroundColor3 = v and C.green or C.btn}):Play()
+        TweenService:Create(knob, TweenInfo.new(0.15), {Position = v and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7)}):Play()
+        if v then onToggle(box, setState, function() return A.ShopActive[name] == true end) end
+    end
+    sw.MouseButton1Click:Connect(function() setState(not state) end)
+    return box
+end
 
-A.ShopItemBtn = btn(shopCard, A.shopItem.name .. " v", UDim2.new(0, 10, 0, 28), UDim2.new(0.55, -10, 0, 26), C.btn, C.green)
-A.ShopAmountBox = mk("TextBox", {
-    Text = S.ShopAmount,
-    PlaceholderText = "Amount",
-    ClearTextOnFocus = false,
-    Position = UDim2.new(0.55, 4, 0, 28),
-    Size = UDim2.new(0.45, -14, 0, 26),
-    BackgroundColor3 = C.field,
-    TextColor3 = C.white,
-    PlaceholderColor3 = C.muted,
-    TextSize = 12,
-    Font = Enum.Font.GothamBold,
-    BorderSizePixel = 0,
-}, shopCard)
-corner(A.ShopAmountBox, 7)
+local function buyLoop(item, shopName, box, setState, active)
+    task.spawn(function()
+        local target = parseAmount(box.Text)
+        if not target or target <= 0 then
+            setStatus(A.ShopStatus, "Enter an amount first.", C.red)
+            setState(false)
+            return
+        end
+        local bought = 0
+        while active() and bought < target do
+            local rn = Stable.Remote("sell")
+            if A.ShopRemoteBox then A.ShopRemoteBox.Text = rn end
+            local remote = Events:FindFirstChild(rn)
+            if not remote then
+                setStatus(A.ShopStatus, rn .. " not found.", C.red)
+                break
+            end
+            local n = math.min(1000, target - bought)
+            pcall(function() remote:FireServer("BuyShopItem", shopName, item, n) end)
+            bought += n
+            setStatus(A.ShopStatus, string.format("Bought %d / %d", bought, target), C.amber)
+            task.wait(0.2)
+        end
+        if active() then
+            setStatus(A.ShopStatus, string.format("Done. Sent %d.", bought), C.green)
+            setState(false)
+        else
+            setStatus(A.ShopStatus, string.format("Stopped at %d.", bought), C.amber)
+        end
+    end)
+end
 
-A.ShopBuyBtn = btn(shopCard, "BUY", UDim2.new(0, 10, 0, 62), UDim2.new(1, -20, 0, 30), C.indigo)
+A.ShopAmountBox = toggleRow(1, "Buy Ice Shard", "Amount", function(box, setState, active)
+    S.ShopAmount = box.Text; A.save()
+    buyLoop(6, "Glacier Island Shop", box, setState, active)
+end)
+A.ShopAmountBox.Text = S.ShopAmount
+toggleRow(2, "Buy Lasso", "Amount", function(box, setState, active)
+    buyLoop(1, "Glacier Island Shop", box, setState, active)
+end)
+toggleRow(3, "Craft", "Spam / Amt", function(box, setState, active)
+    task.spawn(function()
+        local limit = parseAmount(box.Text)
+        local count = 0
+        while active() do
+            local cn = Stable.IslandGroup() and "Event9" or "Event8"
+            local remote = Events:FindFirstChild(cn)
+            if not remote then
+                setStatus(A.ShopStatus, cn .. " not found.", C.red)
+                break
+            end
+            pcall(function() remote:FireServer("Craft", {id = 1243, variants = {}, amt = 250}) end)
+            count += 1
+            setStatus(A.ShopStatus, "Crafted x" .. count, C.amber)
+            if limit and limit > 0 and count >= limit then break end
+            task.wait(0.15)
+        end
+        if active() then
+            setStatus(A.ShopStatus, "Craft done: " .. count, C.green)
+            setState(false)
+        else
+            setStatus(A.ShopStatus, "Craft stopped at " .. count, C.amber)
+        end
+    end)
+end)
 
-lbl(shopCard, "Remote (auto)", UDim2.new(0, 10, 0, 102), UDim2.new(0.4, 0, 0, 16), 10, C.dim)
-A.ShopRemoteBox = lbl(shopCard, Stable.Remote("sell"), UDim2.new(0.4, 0, 0, 102), UDim2.new(0.6, -10, 0, 16), 11, C.green, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+local info = cardFrame(A.ShopPanel, 4, 52)
+A.ShopStatus = lbl(info, "Ready. Blank craft amount = spam.", UDim2.new(0, 10, 0, 6), UDim2.new(1, -20, 0, 16), 10, C.dim)
+lbl(info, "Buy remote (auto)", UDim2.new(0, 10, 0, 30), UDim2.new(0.5, 0, 0, 16), 10, C.muted)
+A.ShopRemoteBox = lbl(info, Stable.Remote("sell"), UDim2.new(0.5, 0, 0, 30), UDim2.new(0.5, -10, 0, 16), 11, C.green, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+end)
+if not shopOk then warn("[NORMS] Shop & Craft tab failed: " .. tostring(shopErr)) end
 
-A.ShopStatus = lbl(shopCard, "Ready. Max " .. SHOP_MAX_PER_BUY .. " per buy, 0.5s between buys.", UDim2.new(0, 10, 0, 126), UDim2.new(1, -20, 0, 36), 10, C.dim)
+--// ============================================================================
+--// TRADE TAB: pick a player -> TP to them -> request trade; add horses by filter.
+--//   Remote: Event23 on Mainland / Blizzard / Forest, Event22 elsewhere (own island checked first).
+--// ============================================================================
+local tradeOk, tradeErr = pcall(function()
+local TRADE_FILTERS = {"All", "Island Unique Hair", "Mismatched Hair", "Natural Dyed Hair", "Horned"}
+A.TradeTarget = nil
+A.TradeFilter = "Island Unique Hair"
 
--- item dropdown (opens over the card, one entry per shop item)
-A.ShopList = mk("Frame", {
-    Position = UDim2.new(0, 10, 0, 56),
-    Size = UDim2.new(0.55, -10, 0, #SHOP_ITEMS * 24),
+local card1 = cardFrame(A.TradePanel, 1, 118)
+cardTitle(card1, "TRADE WITH PLAYER")
+A.PlayerBtn = btn(card1, "Select player v", UDim2.new(0, 10, 0, 26), UDim2.new(1, -86, 0, 26), C.btn, C.text)
+A.PlayerRefresh = btn(card1, "Refresh", UDim2.new(1, -70, 0, 26), UDim2.new(0, 60, 0, 26))
+A.TradeBtn = btn(card1, "TP + REQUEST TRADE", UDim2.new(0, 10, 0, 60), UDim2.new(1, -20, 0, 30), C.indigo, C.black)
+A.TradeStatus = lbl(card1, "Pick a player.", UDim2.new(0, 10, 0, 96), UDim2.new(1, -20, 0, 16), 10, C.dim)
+
+A.PlayerList = mk("ScrollingFrame", {
+    Position = UDim2.new(0, 10, 0, 54),
+    Size = UDim2.new(1, -86, 0, 100),
     BackgroundColor3 = C.card,
     BorderSizePixel = 0,
     Visible = false,
     ZIndex = 20,
-}, shopCard)
-corner(A.ShopList, 7)
-for i, it in ipairs(SHOP_ITEMS) do
-    local o = btn(A.ShopList, it.name, UDim2.new(0, 0, 0, (i - 1) * 24), UDim2.new(1, 0, 0, 24), C.btn, C.text)
+    CanvasSize = UDim2.new(0, 0, 0, 0),
+    AutomaticCanvasSize = Enum.AutomaticSize.Y,
+    ScrollBarThickness = 3,
+}, card1)
+corner(A.PlayerList, 7)
+mk("UIListLayout", {SortOrder = Enum.SortOrder.Name}, A.PlayerList)
+
+function A.fillPlayers()
+    for _, c in ipairs(A.PlayerList:GetChildren()) do
+        if c:IsA("TextButton") then c:Destroy() end
+    end
+    local n = 0
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then
+            n += 1
+            local o = btn(A.PlayerList, p.Name, UDim2.new(0, 0, 0, 0), UDim2.new(1, -4, 0, 24), C.btn, C.text)
+            o.Name = p.Name
+            o.ZIndex = 21
+            o.MouseButton1Click:Connect(function()
+                A.TradeTarget = p.Name
+                A.PlayerBtn.Text = p.Name .. " v"
+                A.PlayerList.Visible = false
+            end)
+        end
+    end
+    if n == 0 then setStatus(A.TradeStatus, "No other players in this server.", C.amber) end
+end
+A.PlayerBtn.MouseButton1Click:Connect(function()
+    A.fillPlayers()
+    A.PlayerList.Visible = not A.PlayerList.Visible
+end)
+A.PlayerRefresh.MouseButton1Click:Connect(A.fillPlayers)
+
+function A.tradeRemote()
+    local rn = Stable.IslandGroup() and "Event23" or "Event22"
+    return Events:FindFirstChild(rn), rn
+end
+
+A.TradeBusy = false
+A.TradeBtn.MouseButton1Click:Connect(function()
+    if A.TradeBusy then return end
+    local p = A.TradeTarget and Players:FindFirstChild(A.TradeTarget)
+    if not p then
+        setStatus(A.TradeStatus, "Select a player that is still in the server.", C.red)
+        return
+    end
+    A.TradeBusy = true
+    task.spawn(function()
+        setStatus(A.TradeStatus, "Teleporting to " .. p.Name .. "...", C.amber)
+        pcall(function()
+            local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            local thrp = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+            if hrp and thrp then hrp.CFrame = thrp.CFrame * CFrame.new(0, 0, 3) end
+        end)
+        task.wait(1)
+        local remote, rn = A.tradeRemote()
+        if not remote then
+            setStatus(A.TradeStatus, rn .. " not found.", C.red)
+        else
+            local ok = pcall(function() remote:FireServer("Request", p) end)
+            setStatus(A.TradeStatus, ok and ("Trade requested via " .. rn) or "Request failed.", ok and C.green or C.red)
+        end
+        A.TradeBusy = false
+    end)
+end)
+
+local card2 = cardFrame(A.TradePanel, 2, 128)
+cardTitle(card2, "ADD HORSES TO TRADE")
+A.TFilterBtn = btn(card2, "Filter: " .. A.TradeFilter .. " v", UDim2.new(0, 10, 0, 26), UDim2.new(0.62, -10, 0, 26), C.btn, C.green)
+A.TAmountBox = mk("TextBox", {
+    Text = "",
+    PlaceholderText = "Max (blank=all)",
+    ClearTextOnFocus = false,
+    Position = UDim2.new(0.62, 4, 0, 26),
+    Size = UDim2.new(0.38, -14, 0, 26),
+    BackgroundColor3 = C.field,
+    TextColor3 = C.white,
+    PlaceholderColor3 = C.muted,
+    TextSize = 10,
+    Font = Enum.Font.GothamBold,
+    BorderSizePixel = 0,
+}, card2)
+corner(A.TAmountBox, 6)
+A.TAddBtn = btn(card2, "ADD FILTERED HORSES", UDim2.new(0, 10, 0, 60), UDim2.new(1, -20, 0, 30), C.indigo, C.black)
+A.TAddStatus = lbl(card2, "Open a trade first, then add.", UDim2.new(0, 10, 0, 96), UDim2.new(1, -20, 0, 28), 10, C.dim)
+
+A.TFilterList = mk("Frame", {
+    Position = UDim2.new(0, 10, 0, 54),
+    Size = UDim2.new(0.62, -10, 0, #TRADE_FILTERS * 24),
+    BackgroundColor3 = C.card,
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 20,
+}, card2)
+corner(A.TFilterList, 7)
+for i, f in ipairs(TRADE_FILTERS) do
+    local o = btn(A.TFilterList, f, UDim2.new(0, 0, 0, (i - 1) * 24), UDim2.new(1, 0, 0, 24), C.btn, C.text)
     o.ZIndex = 21
     o.MouseButton1Click:Connect(function()
-        A.shopItem = it
-        A.ShopItemBtn.Text = it.name .. " v"
-        A.ShopList.Visible = false
+        A.TradeFilter = f
+        A.TFilterBtn.Text = "Filter: " .. f .. " v"
+        A.TFilterList.Visible = false
     end)
 end
-A.ShopItemBtn.MouseButton1Click:Connect(function()
-    A.ShopList.Visible = not A.ShopList.Visible
-end)
+A.TFilterBtn.MouseButton1Click:Connect(function() A.TFilterList.Visible = not A.TFilterList.Visible end)
 
-function A.shopBuy()
-    if A.shopBuying then
-        A.shopStop = true
-        setStatus(A.ShopStatus, "Stopping after the current buy...", C.amber)
+A.TAdding, A.TStop = false, false
+A.TAddBtn.MouseButton1Click:Connect(function()
+    if A.TAdding then
+        A.TStop = true
         return
     end
-
-    local amount = tonumber((tostring(A.ShopAmountBox.Text):gsub("[%s,]", "")))
-    if not amount or amount < 1 then
-        setStatus(A.ShopStatus, "Enter an amount of 1 or more.", C.red)
+    local inv = A.readInv()
+    if not inv then
+        setStatus(A.TAddStatus, "Could not read inventory.", C.red)
         return
     end
-    amount = math.floor(amount)
-
-    local remoteName = Stable.Remote("sell")
-    local remote = Events:FindFirstChild(remoteName)
-    if not remote or not remote:IsA("RemoteEvent") then
-        setStatus(A.ShopStatus, remoteName .. " is not a RemoteEvent in Communication.Events.", C.red)
+    local list = {}
+    for uid, item in pairs(inv) do
+        if type(item) == "table" and A.isHorse(item) then
+            local u, co, m, d, h, a, hw = A.itemTraits(item)
+            if A.matches(A.TradeFilter, u, co, m, d, h, a, hw, nil) then
+                list[#list + 1] = tostring(uid)
+            end
+        end
+    end
+    local cap = parseAmount(A.TAmountBox.Text)
+    if cap and cap > 0 and cap < #list then
+        for i = #list, cap + 1, -1 do list[i] = nil end
+    end
+    if #list == 0 then
+        setStatus(A.TAddStatus, "No horses match " .. A.TradeFilter .. ".", C.amber)
         return
     end
-    S.ShopAmount = tostring(amount)
-    A.save()
-
-    local item = A.shopItem
-    A.shopBuying = true
-    A.shopStop = false
-    A.ShopBuyBtn.Text = "STOP"
-    A.ShopBuyBtn.BackgroundColor3 = C.dark
-
+    A.TAdding, A.TStop = true, false
+    A.TAddBtn.Text = "STOP"
     task.spawn(function()
-        local remaining, bought, buys = amount, 0, 0
-        local totalBuys = math.ceil(amount / SHOP_MAX_PER_BUY)
-        while remaining > 0 and not A.shopStop do
-            local n = math.min(SHOP_MAX_PER_BUY, remaining)
-            buys += 1
-            setStatus(A.ShopStatus, string.format("Buying %s: buy %d/%d (%d)...  total so far: %d", item.name, buys, totalBuys, n, bought), C.amber)
-            local ok = pcall(function()
-                remote:FireServer("BuyShopItem", item.shop, item.id, n)
-            end)
-            if not ok then
-                setStatus(A.ShopStatus, "Buy request failed.", C.red)
+        local sent = 0
+        for _, uid in ipairs(list) do
+            if A.TStop then break end
+            local remote = A.tradeRemote()
+            if not remote then
+                setStatus(A.TAddStatus, "Trade remote not found.", C.red)
                 break
             end
-            bought += n
-            remaining -= n
-            if remaining > 0 then task.wait(SHOP_INTERVAL) end
+            pcall(function() remote:FireServer("Add", uid) end)
+            sent += 1
+            setStatus(A.TAddStatus, string.format("Added %d / %d (%s)", sent, #list, A.TradeFilter), C.amber)
+            task.wait(0.1)
         end
-
-        if A.shopStop then
-            setStatus(A.ShopStatus, string.format("Stopped. Sent %d x %s.", bought, item.name), C.amber)
-        elseif remaining <= 0 then
-            setStatus(A.ShopStatus, string.format("Done. Sent %d x %s in %d buy(s).", bought, item.name, buys), C.green)
-        end
-        A.shopBuying = false
-        A.shopStop = false
-        A.ShopBuyBtn.Text = "BUY"
-        A.ShopBuyBtn.BackgroundColor3 = C.indigo
+        setStatus(A.TAddStatus, string.format("%s: sent %d / %d", A.TStop and "Stopped" or "Done", sent, #list), A.TStop and C.amber or C.green)
+        A.TAdding, A.TStop = false, false
+        A.TAddBtn.Text = "ADD FILTERED HORSES"
     end)
-end
-A.ShopBuyBtn.MouseButton1Click:Connect(A.shopBuy)
 end)
-if not shopOk then warn("[NORMS] Shop & Craft tab failed: " .. tostring(shopErr)) end
+end)
+if not tradeOk then warn("[NORMS] Trade tab failed: " .. tostring(tradeErr)) end
 
 --// ============================================================================
 --// 2) SMART PRIORITY
