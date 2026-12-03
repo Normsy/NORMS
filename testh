@@ -2843,6 +2843,24 @@ local RANK = {}
 for k, v in pairs(RarityPriority) do RANK[k] = v end
 for k in pairs(RarityPriority) do RarityPriority[k] = 0 end
 
+function Stable.Deferred(h)
+    local pts = Stable.DeferPts
+    if not pts then return false end
+    local ok, res = pcall(function()
+        local m = h.Model
+        local pos = m:IsA("Model") and m:GetPivot().Position or m.Position
+        local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if not root then return false end
+        local dMe = (root.Position - pos).Magnitude
+        if dMe < 100 then return false end           -- already close: catch it now
+        for _, p in ipairs(pts) do
+            if (p - pos).Magnitude < dMe then return true end
+        end
+        return false
+    end)
+    return ok and res or false
+end
+
 local origGetHorses = GetWorldHorses
 local origClearCache = ClearCache
 A.wrapCache = nil
@@ -2867,6 +2885,14 @@ GetWorldHorses = function()
             + (9 - st.Count) * 1e8
             + (5 - (RANK[h.Rarity] or 0)) * 1e7
             + math.min(real, 9e6)
+    end
+    -- patrol: leave horses that are closer to the next / next-next checkpoint for later
+    if Stable.DeferPts then
+        local keep = {}
+        for _, h in ipairs(list) do
+            if not Stable.Deferred(h) then keep[#keep + 1] = h end
+        end
+        list = keep
     end
     A.wrapCache = table.move(list, 1, #list, 1, {})
     A.lastWrap = now
@@ -4221,11 +4247,35 @@ local function ensureIsland(island)
         return false
     end
 
+    -- hold the character in place right after the teleport so it can not fall through
+    -- the land while the island is still streaming in (that is what killed it)
+    local function freeze()
+        local char, root, hum = getChar()
+        if not root then return end
+        pcall(function()
+            EnableNoClip(char)
+            hum.PlatformStand = true
+            root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+            root.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+            root.Anchored = true
+        end)
+        patrolHeld = true
+    end
+    freeze()
+
     local t0 = tick()
     while tick() - t0 < 15 do
+        freeze()
         if interrupted() then return false end
         if GetCurrentPlayerIsland() == island or tick() - t0 > 3 then break end
-        task.wait(0.2)
+        task.wait(0.1)
+    end
+    -- keep holding while the new island streams in
+    local t1 = tick()
+    while tick() - t1 < 1.5 do
+        freeze()
+        if (not AutoFarmEnabled) or ActiveWalkTarget ~= nil then return false end
+        task.wait(0.1)
     end
     return true
 end
@@ -4293,6 +4343,7 @@ task.spawn(function()
         -- Auto just switched on: begin at the loop of the island we are in
         if AutoFarmEnabled and not lastAuto then pcall(syncStartIsland) end
         lastAuto = AutoFarmEnabled
+        if not AutoFarmEnabled then Stable.DeferPts = nil end
         -- no patrol on islands without points; re-check now and then (e.g. after you move)
         if AutoFarmEnabled and Stable.PatrolOff then
             Stable.PatrolTick = (Stable.PatrolTick or 0) + 1
@@ -4321,6 +4372,13 @@ task.spawn(function()
                 if not ensureIsland(stop.Island) then return end
                 if interrupted() then return end
 
+                -- next + next-next checkpoint of THIS island: horses nearer to those wait for them
+                local dp = {}
+                for k = 1, 2 do
+                    local p = stop.Points[pointIdx + k]
+                    if p then dp[#dp + 1] = p end
+                end
+                Stable.DeferPts = (#dp > 0) and dp or nil
                 if tweenToPoint(pos, label) then
                     advance()          -- reached it, nothing found -> next spawn point
                 end
