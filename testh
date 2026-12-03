@@ -322,11 +322,11 @@ ScreenGui.Parent = guiParent
 
 local Frame = Instance.new("Frame")
 Frame.Name = "MainFrame"
-Frame.Size = UDim2.fromOffset(580, 380)
+Frame.Size = UDim2.fromOffset(580, 420)
 -- Centered with an anchor point so the UIScale below shrinks it around the middle
 Frame.AnchorPoint = Vector2.new(0.5, 0.5)
 Frame.Position = UDim2.new(0.5, 0, 0.5, 0)
-Frame.BackgroundColor3 = Color3.fromRGB(10, 12, 20)
+Frame.BackgroundColor3 = Color3.fromRGB(15, 15, 17)
 Frame.BorderSizePixel = 0
 Frame.Active = true
 Frame.Parent = ScreenGui
@@ -340,7 +340,7 @@ do
         local cam = Workspace.CurrentCamera
         local vp = cam and cam.ViewportSize
         if vp then
-            scale = math.clamp(math.min(vp.X / 760, vp.Y / 540), MIN_UI_SCALE, MAX_UI_SCALE)
+            scale = math.clamp(math.min(vp.X / 640, vp.Y / 480), MIN_UI_SCALE, MAX_UI_SCALE)
         end
     end)
     local uiScale = Instance.new("UIScale")
@@ -350,7 +350,7 @@ do
 end
 
 local UIStroke = Instance.new("UIStroke")
-UIStroke.Color = Color3.fromRGB(56, 66, 100)
+UIStroke.Color = Color3.fromRGB(63, 63, 70)
 UIStroke.Thickness = 1
 UIStroke.Parent = Frame
 
@@ -364,7 +364,7 @@ MinimizedSquare.Size = UDim2.new(1, 0, 1, 0)
 MinimizedSquare.BackgroundTransparency = 1
 MinimizedSquare.Text = "NORMS"
 MinimizedSquare.TextColor3 = Color3.fromRGB(255, 255, 255)
-MinimizedSquare.TextSize = 12
+MinimizedSquare.TextSize = 11
 MinimizedSquare.Font = Enum.Font.GothamBold
 MinimizedSquare.Visible = false
 MinimizedSquare.ZIndex = 50
@@ -398,7 +398,7 @@ MinimizeBtn.Size = UDim2.new(0, 28, 0, 28)
 MinimizeBtn.Position = UDim2.new(1, -36, 0, 5)
 MinimizeBtn.BackgroundTransparency = 1
 MinimizeBtn.Text = "–"
-MinimizeBtn.TextColor3 = Color3.fromRGB(150, 162, 190)
+MinimizeBtn.TextColor3 = Color3.fromRGB(161, 161, 170)
 MinimizeBtn.TextSize = 18
 MinimizeBtn.Font = Enum.Font.GothamBold
 MinimizeBtn.Parent = TitleBar
@@ -407,7 +407,7 @@ local TabBar = Instance.new("Frame")
 TabBar.Name = "TabBar"
 TabBar.Size = UDim2.new(0, 230, 0, 32)
 TabBar.Position = UDim2.new(0, 12, 0, 46)
-TabBar.BackgroundColor3 = Color3.fromRGB(14, 17, 28)
+TabBar.BackgroundColor3 = Color3.fromRGB(20, 20, 23)
 TabBar.BorderSizePixel = 0
 TabBar.Parent = Frame
 
@@ -415,10 +415,10 @@ local MainTabBtn = Instance.new("TextButton")
 MainTabBtn.Name = "MainTabBtn"
 MainTabBtn.Size = UDim2.new(0.5, -2, 1, 0)
 MainTabBtn.Position = UDim2.new(0, 0, 0, 0)
-MainTabBtn.BackgroundColor3 = Color3.fromRGB(33, 39, 62)
+MainTabBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
 MainTabBtn.BorderSizePixel = 0
 MainTabBtn.Text = "Main"
-MainTabBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
+MainTabBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
 MainTabBtn.TextSize = 13
 MainTabBtn.Font = Enum.Font.GothamBold
 MainTabBtn.Parent = TabBar
@@ -431,10 +431,10 @@ local SettingTabBtn = Instance.new("TextButton")
 SettingTabBtn.Name = "SettingTabBtn"
 SettingTabBtn.Size = UDim2.new(0.5, -2, 1, 0)
 SettingTabBtn.Position = UDim2.new(0.5, 2, 0, 0)
-SettingTabBtn.BackgroundColor3 = Color3.fromRGB(14, 17, 28)
+SettingTabBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 23)
 SettingTabBtn.BorderSizePixel = 0
 SettingTabBtn.Text = "Settings"
-SettingTabBtn.TextColor3 = Color3.fromRGB(150, 162, 190)
+SettingTabBtn.TextColor3 = Color3.fromRGB(161, 161, 170)
 SettingTabBtn.TextSize = 13
 SettingTabBtn.Font = Enum.Font.GothamBold
 SettingTabBtn.Parent = TabBar
@@ -450,7 +450,7 @@ SettingTabCorner.Parent = SettingTabBtn
     sub.Position = UDim2.new(0, 76, 0, 0)
     sub.BackgroundTransparency = 1
     sub.Text = "Horse Tracker"
-    sub.TextColor3 = Color3.fromRGB(120, 133, 166)
+    sub.TextColor3 = Color3.fromRGB(113, 113, 122)
     sub.TextSize = 12
     sub.Font = Enum.Font.Gotham
     sub.TextXAlignment = Enum.TextXAlignment.Left
@@ -460,7 +460,7 @@ SettingTabCorner.Parent = SettingTabBtn
     div.Name = "TitleDivider"
     div.Size = UDim2.new(1, 0, 0, 1)
     div.Position = UDim2.new(0, 0, 1, 0)
-    div.BackgroundColor3 = Color3.fromRGB(38, 45, 70)
+    div.BackgroundColor3 = Color3.fromRGB(47, 47, 52)
     div.BorderSizePixel = 0
     div.Parent = TitleBar
 
@@ -478,33 +478,36 @@ end)
 
 local LeftPanel = Instance.new("ScrollingFrame")
 LeftPanel.Name = "LeftPanel"
-LeftPanel.Size = UDim2.new(0, 160, 1, -100)
+LeftPanel.Size = UDim2.new(1, -24, 0, 46)
 LeftPanel.Position = UDim2.new(0, 12, 0, 90)
 LeftPanel.BackgroundTransparency = 1
 LeftPanel.BorderSizePixel = 0
 LeftPanel.CanvasSize = UDim2.new(0, 0, 0, 0)
-LeftPanel.ScrollBarThickness = 3
-LeftPanel.ScrollBarImageColor3 = Color3.fromRGB(52, 211, 153)
+LeftPanel.ScrollBarThickness = 0
+LeftPanel.ScrollingEnabled = false
+LeftPanel.ScrollBarImageColor3 = Color3.fromRGB(56, 189, 248)
 LeftPanel.Parent = Frame
 
 local LeftLayout = Instance.new("UIListLayout")
 LeftLayout.SortOrder = Enum.SortOrder.LayoutOrder
 LeftLayout.Padding = UDim.new(0, 8)
-LeftLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+LeftLayout.FillDirection = Enum.FillDirection.Horizontal
+LeftLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+LeftLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 LeftLayout.Parent = LeftPanel
 
 local LeftPadding = Instance.new("UIPadding")
-LeftPadding.PaddingTop = UDim.new(0, 2)
-LeftPadding.PaddingBottom = UDim.new(0, 6)
-LeftPadding.PaddingLeft = UDim.new(0, 2)
-LeftPadding.PaddingRight = UDim.new(0, 2)
+LeftPadding.PaddingTop = UDim.new(0, 0)
+LeftPadding.PaddingBottom = UDim.new(0, 0)
+LeftPadding.PaddingLeft = UDim.new(0, 0)
+LeftPadding.PaddingRight = UDim.new(0, 0)
 LeftPadding.Parent = LeftPanel
 
 
 local ProfileCard = Instance.new("Frame")
 ProfileCard.Name = "ProfileCard"
-ProfileCard.Size = UDim2.new(1, 0, 0, 58)
-ProfileCard.BackgroundColor3 = Color3.fromRGB(19, 23, 37)
+ProfileCard.Size = UDim2.new(0.36, -6, 1, 0)
+ProfileCard.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 ProfileCard.BorderSizePixel = 0
 ProfileCard.LayoutOrder = 1
 ProfileCard.Parent = LeftPanel
@@ -544,7 +547,7 @@ RankLbl.Size = UDim2.new(1, -58, 0, 14)
 RankLbl.Position = UDim2.new(0, 54, 0, 29)
 RankLbl.BackgroundTransparency = 1
 RankLbl.Text = "User"
-RankLbl.TextColor3 = Color3.fromRGB(52, 211, 153)
+RankLbl.TextColor3 = Color3.fromRGB(56, 189, 248)
 RankLbl.TextSize = 11
 RankLbl.Font = Enum.Font.GothamBold
 RankLbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -552,8 +555,8 @@ RankLbl.Parent = ProfileCard
 
 local AutoToggleCard = Instance.new("Frame")
 AutoToggleCard.Name = "AutoToggleCard"
-AutoToggleCard.Size = UDim2.new(1, 0, 0, 38)
-AutoToggleCard.BackgroundColor3 = Color3.fromRGB(19, 23, 37)
+AutoToggleCard.Size = UDim2.new(0.30, -6, 1, 0)
+AutoToggleCard.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 AutoToggleCard.BorderSizePixel = 0
 AutoToggleCard.LayoutOrder = 2
 AutoToggleCard.Parent = LeftPanel
@@ -567,7 +570,7 @@ AutoToggleBtn.Name = "AutoToggleBtn"
 AutoToggleBtn.Size = UDim2.new(1, 0, 1, 0)
 AutoToggleBtn.BackgroundTransparency = 1
 AutoToggleBtn.Text = " Auto OFF"
-AutoToggleBtn.TextColor3 = Color3.fromRGB(170, 180, 205)
+AutoToggleBtn.TextColor3 = Color3.fromRGB(181, 181, 190)
 AutoToggleBtn.TextSize = 12
 AutoToggleBtn.Font = Enum.Font.GothamBold
 AutoToggleBtn.TextXAlignment = Enum.TextXAlignment.Left
@@ -577,7 +580,7 @@ local ToggleSwitch = Instance.new("Frame")
 ToggleSwitch.Name = "ToggleSwitch"
 ToggleSwitch.Size = UDim2.new(0, 34, 0, 18)
 ToggleSwitch.Position = UDim2.new(1, -44, 0.5, -9)
-ToggleSwitch.BackgroundColor3 = Color3.fromRGB(52, 60, 90)
+ToggleSwitch.BackgroundColor3 = Color3.fromRGB(58, 58, 64)
 ToggleSwitch.BorderSizePixel = 0
 ToggleSwitch.Parent = AutoToggleCard
 
@@ -589,7 +592,7 @@ local SwitchCircle = Instance.new("Frame")
 SwitchCircle.Name = "SwitchCircle"
 SwitchCircle.Size = UDim2.new(0, 14, 0, 14)
 SwitchCircle.Position = UDim2.new(0, 2, 0.5, -7)
-SwitchCircle.BackgroundColor3 = Color3.fromRGB(150, 162, 190)
+SwitchCircle.BackgroundColor3 = Color3.fromRGB(161, 161, 170)
 SwitchCircle.BorderSizePixel = 0
 SwitchCircle.Parent = ToggleSwitch
 
@@ -601,17 +604,17 @@ AutoToggleBtn.MouseButton1Click:Connect(function()
     AutoFarmEnabled = not AutoFarmEnabled
     if AutoFarmEnabled then
         AutoToggleBtn.Text = " Auto ON"
-        local themeCol = Color3.fromRGB(52, 211, 153)
+        local themeCol = Color3.fromRGB(56, 189, 248)
         AutoToggleBtn.TextColor3 = themeCol
         ToggleSwitch.BackgroundColor3 = themeCol
         SwitchCircle.Position = UDim2.new(1, -16, 0.5, -7)
         SwitchCircle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     else
         AutoToggleBtn.Text = " Auto OFF"
-        AutoToggleBtn.TextColor3 = Color3.fromRGB(170, 180, 205)
-        ToggleSwitch.BackgroundColor3 = Color3.fromRGB(52, 60, 90)
+        AutoToggleBtn.TextColor3 = Color3.fromRGB(181, 181, 190)
+        ToggleSwitch.BackgroundColor3 = Color3.fromRGB(58, 58, 64)
         SwitchCircle.Position = UDim2.new(0, 2, 0.5, -7)
-        SwitchCircle.BackgroundColor3 = Color3.fromRGB(150, 162, 190)
+        SwitchCircle.BackgroundColor3 = Color3.fromRGB(161, 161, 170)
         CatchWatchdogToken += 1
         CatchWatchdogRunning = false
         CatchCountdownRemaining = nil
@@ -648,10 +651,10 @@ local function StartCatchWatchdog()
 
                 AutoFarmEnabled = false
                 AutoToggleBtn.Text = " Auto OFF"
-                AutoToggleBtn.TextColor3 = Color3.fromRGB(170, 180, 205)
-                ToggleSwitch.BackgroundColor3 = Color3.fromRGB(52, 60, 90)
+                AutoToggleBtn.TextColor3 = Color3.fromRGB(181, 181, 190)
+                ToggleSwitch.BackgroundColor3 = Color3.fromRGB(58, 58, 64)
                 SwitchCircle.Position = UDim2.new(0, 2, 0.5, -7)
-                SwitchCircle.BackgroundColor3 = Color3.fromRGB(150, 162, 190)
+                SwitchCircle.BackgroundColor3 = Color3.fromRGB(161, 161, 170)
                 ActiveWalkTarget = nil
                 ActiveTargetIsland = nil
                 TargetUID = nil
@@ -662,8 +665,8 @@ local function StartCatchWatchdog()
                 if ScreenGui and ScreenGui.Parent then
                     AutoFarmEnabled = true
                     AutoToggleBtn.Text = " Auto ON"
-                    AutoToggleBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
-                    ToggleSwitch.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
+                    AutoToggleBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
+                    ToggleSwitch.BackgroundColor3 = Color3.fromRGB(56, 189, 248)
                     SwitchCircle.Position = UDim2.new(1, -16, 0.5, -7)
                     SwitchCircle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
                     SavePersistentConfig()
@@ -691,7 +694,7 @@ SettingsPanel.BorderSizePixel = 0
 SettingsPanel.Visible = false
 SettingsPanel.CanvasSize = UDim2.new(0, 0, 0, 0)
 SettingsPanel.ScrollBarThickness = 3
-SettingsPanel.ScrollBarImageColor3 = Color3.fromRGB(52, 211, 153)
+SettingsPanel.ScrollBarImageColor3 = Color3.fromRGB(56, 189, 248)
 
 local SettingsLayout = Instance.new("UIListLayout")
 SettingsLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -701,8 +704,8 @@ SettingsLayout.Parent = SettingsPanel
 
 local FilterCard = Instance.new("Frame")
 FilterCard.Name = "FilterCard"
-FilterCard.Size = UDim2.new(1, 0, 0, 38)
-FilterCard.BackgroundColor3 = Color3.fromRGB(19, 23, 37)
+FilterCard.Size = UDim2.new(0.34, -4, 1, 0)
+FilterCard.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 FilterCard.BorderSizePixel = 0
 FilterCard.LayoutOrder = 3
 FilterCard.Parent = LeftPanel
@@ -716,7 +719,7 @@ FilterToggleBtn.Name = "FilterToggleBtn"
 FilterToggleBtn.Size = UDim2.new(1, 0, 1, 0)
 FilterToggleBtn.BackgroundTransparency = 1
 FilterToggleBtn.Text = " Filters >"
-FilterToggleBtn.TextColor3 = Color3.fromRGB(228, 233, 247)
+FilterToggleBtn.TextColor3 = Color3.fromRGB(244, 244, 245)
 FilterToggleBtn.TextSize = 12
 FilterToggleBtn.Font = Enum.Font.GothamBold
 FilterToggleBtn.TextXAlignment = Enum.TextXAlignment.Left
@@ -730,7 +733,7 @@ FilterToggleBtn.Parent = FilterCard
     end
     for _, card in ipairs({ProfileCard, AutoToggleCard, FilterCard}) do
         local st = Instance.new("UIStroke")
-        st.Color = Color3.fromRGB(38, 45, 70)
+        st.Color = Color3.fromRGB(47, 47, 52)
         st.Thickness = 1
         st.Parent = card
     end
@@ -738,12 +741,14 @@ end)
 
 local RarityFilterContainer = Instance.new("Frame")
 RarityFilterContainer.Name = "RarityFilterContainer"
-RarityFilterContainer.Size = UDim2.new(1, 0, 0, 144)
-RarityFilterContainer.BackgroundColor3 = Color3.fromRGB(19, 23, 37)
+RarityFilterContainer.Size = UDim2.new(0, 190, 0, 144)
+RarityFilterContainer.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 RarityFilterContainer.BorderSizePixel = 0
 RarityFilterContainer.Visible = false
 RarityFilterContainer.LayoutOrder = 4
-RarityFilterContainer.Parent = LeftPanel
+RarityFilterContainer.Position = UDim2.new(1, -202, 0, 140)
+RarityFilterContainer.ZIndex = 30
+RarityFilterContainer.Parent = Frame
 
 local RarityFilterCorner = Instance.new("UICorner")
 RarityFilterCorner.CornerRadius = UDim.new(0, 10)
@@ -766,7 +771,7 @@ local RarityHeader = Instance.new("TextLabel")
 RarityHeader.Size = UDim2.new(1, 0, 0, 12)
 RarityHeader.BackgroundTransparency = 1
 RarityHeader.Text = "RARITIES"
-RarityHeader.TextColor3 = Color3.fromRGB(120, 133, 166)
+RarityHeader.TextColor3 = Color3.fromRGB(113, 113, 122)
 RarityHeader.TextSize = 10
 RarityHeader.Font = Enum.Font.GothamBold
 RarityHeader.TextXAlignment = Enum.TextXAlignment.Left
@@ -789,7 +794,7 @@ local function CreateCheckbox(name, color, key, order, container, filterTable, c
     local checkIndicator = Instance.new("Frame")
     checkIndicator.Size = UDim2.new(0, 16, 0, 16)
     checkIndicator.Position = UDim2.new(1, -16, 0.5, -8)
-    checkIndicator.BackgroundColor3 = filterTable[key] and Color3.fromRGB(99, 102, 241) or Color3.fromRGB(52, 60, 90)
+    checkIndicator.BackgroundColor3 = filterTable[key] and Color3.fromRGB(139, 92, 246) or Color3.fromRGB(58, 58, 64)
     checkIndicator.BorderSizePixel = 0
     checkIndicator.Parent = btn
 
@@ -812,7 +817,7 @@ local function CreateCheckbox(name, color, key, order, container, filterTable, c
     btn.MouseButton1Click:Connect(function()
         filterTable[key] = not filterTable[key]
         checkMark.Visible = filterTable[key]
-        checkIndicator.BackgroundColor3 = filterTable[key] and Color3.fromRGB(99, 102, 241) or Color3.fromRGB(52, 60, 90)
+        checkIndicator.BackgroundColor3 = filterTable[key] and Color3.fromRGB(139, 92, 246) or Color3.fromRGB(58, 58, 64)
         if callback then callback() end
         SavePersistentConfig()
     end)
@@ -832,8 +837,8 @@ end)
 
 local RightPanel = Instance.new("Frame")
 RightPanel.Name = "RightPanel"
-RightPanel.Size = UDim2.new(1, -196, 1, -100)
-RightPanel.Position = UDim2.new(0, 184, 0, 90)
+RightPanel.Size = UDim2.new(1, -24, 1, -154)
+RightPanel.Position = UDim2.new(0, 12, 0, 144)
 RightPanel.BackgroundTransparency = 1
 RightPanel.Parent = Frame
 
@@ -841,7 +846,7 @@ local StatusCard = Instance.new("Frame")
 StatusCard.Name = "StatusCard"
 StatusCard.Size = UDim2.new(1, 0, 0, 30)
 StatusCard.Position = UDim2.new(0, 0, 0, 0)
-StatusCard.BackgroundColor3 = Color3.fromRGB(19, 23, 37)
+StatusCard.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 StatusCard.BorderSizePixel = 0
 StatusCard.Parent = RightPanel
 
@@ -885,7 +890,7 @@ BulletLabel.Name = "BulletLabel"
 BulletLabel.Size = UDim2.new(0, 14, 1, 0)
 BulletLabel.BackgroundTransparency = 1
 BulletLabel.Text = "●"
-BulletLabel.TextColor3 = Color3.fromRGB(52, 211, 153)
+BulletLabel.TextColor3 = Color3.fromRGB(56, 189, 248)
 BulletLabel.TextSize = 11
 BulletLabel.Font = Enum.Font.GothamBold
 BulletLabel.LayoutOrder = 1
@@ -896,7 +901,7 @@ TrackerTextLabel.Name = "TrackerTextLabel"
 TrackerTextLabel.Size = UDim2.new(1, -20, 1, 0)
 TrackerTextLabel.BackgroundTransparency = 1
 TrackerTextLabel.Text = "Live Horse Tracker (0)"
-TrackerTextLabel.TextColor3 = Color3.fromRGB(52, 211, 153)
+TrackerTextLabel.TextColor3 = Color3.fromRGB(56, 189, 248)
 TrackerTextLabel.TextSize = 15
 TrackerTextLabel.Font = Enum.Font.GothamBold
 TrackerTextLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -917,7 +922,7 @@ local function CreateHeaderLabel(name, size, pos, alignment)
     lbl.Position = pos
     lbl.BackgroundTransparency = 1
     lbl.Text = name
-    lbl.TextColor3 = Color3.fromRGB(120, 133, 166)
+    lbl.TextColor3 = Color3.fromRGB(113, 113, 122)
     lbl.TextSize = 10
     lbl.Font = Enum.Font.GothamBold
     lbl.TextXAlignment = alignment
@@ -939,11 +944,11 @@ ScrollFrame.BackgroundTransparency = 1
 ScrollFrame.BorderSizePixel = 0
 ScrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
 ScrollFrame.ScrollBarThickness = 3
-ScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(52, 211, 153)
+ScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(56, 189, 248)
 ScrollFrame.Parent = RightPanel
 
 local ScrollFrameStroke = Instance.new("UIStroke")
-ScrollFrameStroke.Color = Color3.fromRGB(38, 45, 70)
+ScrollFrameStroke.Color = Color3.fromRGB(47, 47, 52)
 ScrollFrameStroke.Thickness = 1
 ScrollFrameStroke.Parent = ScrollFrame
 
@@ -962,7 +967,7 @@ SettingsPanel.Parent = RightPanel
 local TweenSpeedCard = Instance.new("Frame")
 TweenSpeedCard.Name = "TweenSpeedCard"
 TweenSpeedCard.Size = UDim2.new(1, 0, 0, 40)
-TweenSpeedCard.BackgroundColor3 = Color3.fromRGB(19, 23, 37)
+TweenSpeedCard.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 TweenSpeedCard.BorderSizePixel = 0
 TweenSpeedCard.LayoutOrder = 1
 TweenSpeedCard.Parent = SettingsPanel
@@ -976,7 +981,7 @@ TweenSpeedLabel.Size = UDim2.new(0.6, 0, 1, 0)
 TweenSpeedLabel.Position = UDim2.new(0, 10, 0, 0)
 TweenSpeedLabel.BackgroundTransparency = 1
 TweenSpeedLabel.Text = "Tween Speed (" .. tostring(TWEEN_SPEED) .. ")"
-TweenSpeedLabel.TextColor3 = Color3.fromRGB(228, 233, 247)
+TweenSpeedLabel.TextColor3 = Color3.fromRGB(244, 244, 245)
 TweenSpeedLabel.TextSize = 12
 TweenSpeedLabel.Font = Enum.Font.GothamBold
 TweenSpeedLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -985,7 +990,7 @@ TweenSpeedLabel.Parent = TweenSpeedCard
 local SpeedDownBtn = Instance.new("TextButton")
 SpeedDownBtn.Size = UDim2.new(0, 30, 0, 26)
 SpeedDownBtn.Position = UDim2.new(1, -76, 0.5, -13)
-SpeedDownBtn.BackgroundColor3 = Color3.fromRGB(33, 39, 62)
+SpeedDownBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
 SpeedDownBtn.BorderSizePixel = 0
 SpeedDownBtn.Text = "-"
 SpeedDownBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -1000,7 +1005,7 @@ SpeedDownCorner.Parent = SpeedDownBtn
 local SpeedUpBtn = Instance.new("TextButton")
 SpeedUpBtn.Size = UDim2.new(0, 30, 0, 26)
 SpeedUpBtn.Position = UDim2.new(1, -40, 0.5, -13)
-SpeedUpBtn.BackgroundColor3 = Color3.fromRGB(33, 39, 62)
+SpeedUpBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
 SpeedUpBtn.BorderSizePixel = 0
 SpeedUpBtn.Text = "+"
 SpeedUpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -1027,7 +1032,7 @@ end)
 local function CreateSettingsGroup(titleText, layoutOrder, height)
     local Card = Instance.new("Frame")
     Card.Size = UDim2.new(1, 0, 0, height)
-    Card.BackgroundColor3 = Color3.fromRGB(19, 23, 37)
+    Card.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
     Card.BorderSizePixel = 0
     Card.LayoutOrder = layoutOrder
     Card.Parent = SettingsPanel
@@ -1041,7 +1046,7 @@ local function CreateSettingsGroup(titleText, layoutOrder, height)
     Title.Position = UDim2.new(0, 10, 0, 6)
     Title.BackgroundTransparency = 1
     Title.Text = titleText
-    Title.TextColor3 = Color3.fromRGB(120, 133, 166)
+    Title.TextColor3 = Color3.fromRGB(113, 113, 122)
     Title.TextSize = 10
     Title.Font = Enum.Font.GothamBold
     Title.TextXAlignment = Enum.TextXAlignment.Left
@@ -1066,7 +1071,7 @@ local function CreateInputRow(parent, labelText, yPos, isReadOnly, defaultText, 
     Label.Position = UDim2.new(0, 10, 0, yPos)
     Label.BackgroundTransparency = 1
     Label.Text = labelText
-    Label.TextColor3 = Color3.fromRGB(228, 233, 247)
+    Label.TextColor3 = Color3.fromRGB(244, 244, 245)
     Label.TextSize = 12
     Label.Font = Enum.Font.Gotham
     Label.TextXAlignment = Enum.TextXAlignment.Left
@@ -1075,7 +1080,7 @@ local function CreateInputRow(parent, labelText, yPos, isReadOnly, defaultText, 
     local TextBox = Instance.new("TextBox")
     TextBox.Size = UDim2.new(0.7, -108, 0, 24)
     TextBox.Position = UDim2.new(0.3, 8, 0, yPos)
-    TextBox.BackgroundColor3 = Color3.fromRGB(11, 14, 24)
+    TextBox.BackgroundColor3 = Color3.fromRGB(18, 18, 21)
     TextBox.BorderSizePixel = 0
     TextBox.Text = defaultText
     TextBox.PlaceholderText = placeholder or ""
@@ -1101,7 +1106,7 @@ local function CreateActionRow(parent, yPos)
     local GenerateBtn = Instance.new("TextButton")
     GenerateBtn.Size = UDim2.new(0, 80, 0, 24)
     GenerateBtn.Position = UDim2.new(1, -90, 0, yPos)
-    GenerateBtn.BackgroundColor3 = Color3.fromRGB(99, 102, 241)
+    GenerateBtn.BackgroundColor3 = Color3.fromRGB(139, 92, 246)
     GenerateBtn.BorderSizePixel = 0
     GenerateBtn.Text = "Generate"
     GenerateBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -1118,7 +1123,7 @@ local function CreateActionRow(parent, yPos)
     StatusLbl.Position = UDim2.new(0, 10, 0, yPos)
     StatusLbl.BackgroundTransparency = 1
     StatusLbl.Text = ""
-    StatusLbl.TextColor3 = Color3.fromRGB(150, 162, 190)
+    StatusLbl.TextColor3 = Color3.fromRGB(161, 161, 170)
     StatusLbl.TextSize = 11
     StatusLbl.Font = Enum.Font.Gotham
     StatusLbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -1142,7 +1147,7 @@ end
 local RemoteSpyCard = Instance.new("Frame")
 RemoteSpyCard.Name = "RemoteSpyCard"
 RemoteSpyCard.Size = UDim2.new(1, 0, 0, 68)
-RemoteSpyCard.BackgroundColor3 = Color3.fromRGB(19, 23, 37)
+RemoteSpyCard.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 RemoteSpyCard.BorderSizePixel = 0
 RemoteSpyCard.LayoutOrder = 2
 RemoteSpyCard.Parent = SettingsPanel
@@ -1156,7 +1161,7 @@ RemoteSpyTitle.Size = UDim2.new(1, -20, 0, 16)
 RemoteSpyTitle.Position = UDim2.new(0, 10, 0, 6)
 RemoteSpyTitle.BackgroundTransparency = 1
 RemoteSpyTitle.Text = "RemoteSpy"
-RemoteSpyTitle.TextColor3 = Color3.fromRGB(120, 133, 166)
+RemoteSpyTitle.TextColor3 = Color3.fromRGB(113, 113, 122)
 RemoteSpyTitle.TextSize = 10
 RemoteSpyTitle.Font = Enum.Font.GothamBold
 RemoteSpyTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -1183,7 +1188,7 @@ RemoteSpyBtn.MouseButton1Click:Connect(function()
     remoteSpyEnabled = not remoteSpyEnabled
     if remoteSpyEnabled then
         RemoteSpyBtn.Text = "RemoteSpy: ON"
-        RemoteSpyBtn.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
+        RemoteSpyBtn.BackgroundColor3 = Color3.fromRGB(56, 189, 248)
         RemoteSpyBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
         pcall(function()
             loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-SimpleSpy-PLUS-204560"))()
@@ -1203,11 +1208,11 @@ local LassoNameBox = CreateInputRow(LassoConfigCard, "Lasso Type", 28, true, Sel
 local LassoSideDropdownBtn = Instance.new("TextButton")
 LassoSideDropdownBtn.Size = UDim2.new(0, 80, 0, 24)
 LassoSideDropdownBtn.Position = UDim2.new(1, -90, 0, 28)
-LassoSideDropdownBtn.BackgroundColor3 = Color3.fromRGB(33, 39, 62)
+LassoSideDropdownBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
 LassoSideDropdownBtn.BorderSizePixel = 0
 LassoSideDropdownBtn.ZIndex = 15
 LassoSideDropdownBtn.Text = "Select v"
-LassoSideDropdownBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
+LassoSideDropdownBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
 LassoSideDropdownBtn.TextSize = 12
 LassoSideDropdownBtn.Font = Enum.Font.GothamBold
 LassoSideDropdownBtn.Parent = LassoConfigCard
@@ -1219,7 +1224,7 @@ LassoSideCorner.Parent = LassoSideDropdownBtn
 local LassoSideDropdownList = Instance.new("ScrollingFrame")
 LassoSideDropdownList.Size = UDim2.new(0, 120, 0, 130)
 LassoSideDropdownList.Position = UDim2.new(1, -130, 0, 54)
-LassoSideDropdownList.BackgroundColor3 = Color3.fromRGB(19, 23, 37)
+LassoSideDropdownList.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 LassoSideDropdownList.BorderSizePixel = 0
 LassoSideDropdownList.Visible = false
 LassoSideDropdownList.ZIndex = 25
@@ -1235,11 +1240,11 @@ LassoSideListLayout.Parent = LassoSideDropdownList
 local function CreateLassoOption(name)
     local optBtn = Instance.new("TextButton")
     optBtn.Size = UDim2.new(1, 0, 0, 24)
-    optBtn.BackgroundColor3 = Color3.fromRGB(28, 33, 52)
+    optBtn.BackgroundColor3 = Color3.fromRGB(36, 36, 40)
     optBtn.BorderSizePixel = 0
     optBtn.ZIndex = 26
     optBtn.Text = name
-    optBtn.TextColor3 = Color3.fromRGB(170, 180, 205)
+    optBtn.TextColor3 = Color3.fromRGB(181, 181, 190)
     optBtn.TextSize = 12
     optBtn.Font = Enum.Font.Gotham
     optBtn.Parent = LassoSideDropdownList
@@ -1327,7 +1332,7 @@ LassoGenBtn.MouseButton1Click:Connect(function()
         ConfiguredLassoUID = foundUID
         UidTextBox.Text = foundUID
         LassoStatus.Text = "UID Found"
-        LassoStatus.TextColor3 = Color3.fromRGB(52, 211, 153)
+        LassoStatus.TextColor3 = Color3.fromRGB(56, 189, 248)
         local lassoUI = findUIElement(LocalPlayer:WaitForChild("PlayerGui"), "Lasso Read Only")
         if lassoUI and (lassoUI:IsA("TextBox") or lassoUI:IsA("TextLabel")) then
             lassoUI.Text = foundUID
@@ -1347,11 +1352,11 @@ CatchRemoteBox.Size = UDim2.new(0.7, -100, 0, 24)
 local CatchDropdownBtn = Instance.new("TextButton")
 CatchDropdownBtn.Size = UDim2.new(0, 72, 0, 24)
 CatchDropdownBtn.Position = UDim2.new(1, -82, 0, 28)
-CatchDropdownBtn.BackgroundColor3 = Color3.fromRGB(33, 39, 62)
+CatchDropdownBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
 CatchDropdownBtn.BorderSizePixel = 0
 CatchDropdownBtn.ZIndex = 15
 CatchDropdownBtn.Text = "Select v"
-CatchDropdownBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
+CatchDropdownBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
 CatchDropdownBtn.TextSize = 12
 CatchDropdownBtn.Font = Enum.Font.GothamBold
 CatchDropdownBtn.Parent = CatchConfigCard
@@ -1363,7 +1368,7 @@ CatchDropdownCorner.Parent = CatchDropdownBtn
 local CatchDropdownList = Instance.new("ScrollingFrame")
 CatchDropdownList.Size = UDim2.new(0.7, -100, 0, 110)
 CatchDropdownList.Position = UDim2.new(0.3, 8, 0, -88)
-CatchDropdownList.BackgroundColor3 = Color3.fromRGB(19, 23, 37)
+CatchDropdownList.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 CatchDropdownList.BorderSizePixel = 0
 CatchDropdownList.Visible = false
 CatchDropdownList.ZIndex = 50
@@ -1380,11 +1385,11 @@ for i = 1, 90 do
     local evName = "Event" .. i
     local opt = Instance.new("TextButton")
     opt.Size = UDim2.new(1, 0, 0, 24)
-    opt.BackgroundColor3 = Color3.fromRGB(28, 33, 52)
+    opt.BackgroundColor3 = Color3.fromRGB(36, 36, 40)
     opt.BorderSizePixel = 0
     opt.ZIndex = 51
     opt.Text = evName
-    opt.TextColor3 = Color3.fromRGB(170, 180, 205)
+    opt.TextColor3 = Color3.fromRGB(181, 181, 190)
     opt.TextSize = 12
     opt.Font = Enum.Font.Gotham
     opt.Parent = CatchDropdownList
@@ -1416,11 +1421,11 @@ TravelRemoteBox.Size = UDim2.new(0.7, -100, 0, 24)
 local TravelDropdownBtn = Instance.new("TextButton")
 TravelDropdownBtn.Size = UDim2.new(0, 72, 0, 24)
 TravelDropdownBtn.Position = UDim2.new(1, -82, 0, 28)
-TravelDropdownBtn.BackgroundColor3 = Color3.fromRGB(33, 39, 62)
+TravelDropdownBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
 TravelDropdownBtn.BorderSizePixel = 0
 TravelDropdownBtn.ZIndex = 15
 TravelDropdownBtn.Text = "Select v"
-TravelDropdownBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
+TravelDropdownBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
 TravelDropdownBtn.TextSize = 12
 TravelDropdownBtn.Font = Enum.Font.GothamBold
 TravelDropdownBtn.Parent = TravelConfigCard
@@ -1432,7 +1437,7 @@ TravelDropdownCorner.Parent = TravelDropdownBtn
 local TravelDropdownList = Instance.new("ScrollingFrame")
 TravelDropdownList.Size = UDim2.new(0.7, -100, 0, 110)
 TravelDropdownList.Position = UDim2.new(0.3, 8, 0, -88)
-TravelDropdownList.BackgroundColor3 = Color3.fromRGB(19, 23, 37)
+TravelDropdownList.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 TravelDropdownList.BorderSizePixel = 0
 TravelDropdownList.Visible = false
 TravelDropdownList.ZIndex = 50
@@ -1449,11 +1454,11 @@ for i = 1, 90 do
     local funcName = "Function" .. i
     local opt = Instance.new("TextButton")
     opt.Size = UDim2.new(1, 0, 0, 24)
-    opt.BackgroundColor3 = Color3.fromRGB(28, 33, 52)
+    opt.BackgroundColor3 = Color3.fromRGB(36, 36, 40)
     opt.BorderSizePixel = 0
     opt.ZIndex = 51
     opt.Text = funcName
-    opt.TextColor3 = Color3.fromRGB(170, 180, 205)
+    opt.TextColor3 = Color3.fromRGB(181, 181, 190)
     opt.TextSize = 12
     opt.Font = Enum.Font.Gotham
     opt.Parent = TravelDropdownList
@@ -1489,10 +1494,10 @@ SortContainer.Parent = RightPanel
 local SortBtn = Instance.new("TextButton")
 SortBtn.Name = "SortBtn"
 SortBtn.Size = UDim2.new(1, 0, 1, 0)
-SortBtn.BackgroundColor3 = Color3.fromRGB(23, 27, 43)
+SortBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 34)
 SortBtn.BorderSizePixel = 0
 SortBtn.Text = "Island: All Islands v"
-SortBtn.TextColor3 = Color3.fromRGB(228, 233, 247)
+SortBtn.TextColor3 = Color3.fromRGB(244, 244, 245)
 SortBtn.TextSize = 12
 SortBtn.Font = Enum.Font.GothamBold
 SortBtn.ZIndex = 5
@@ -1507,7 +1512,7 @@ local SortDropdownList = Instance.new("ScrollingFrame")
 SortDropdownList.Name = "SortDropdownList"
 SortDropdownList.Size = UDim2.new(1, 0, 0, 132)
 SortDropdownList.Position = UDim2.new(0, 0, 0, -136)
-SortDropdownList.BackgroundColor3 = Color3.fromRGB(19, 23, 37)
+SortDropdownList.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 SortDropdownList.BorderSizePixel = 0
 SortDropdownList.Visible = false
 SortDropdownList.ZIndex = 25
@@ -1555,11 +1560,11 @@ local function RebuildDropdownOptions()
         local sOptBtn = Instance.new("TextButton")
         sOptBtn.Name = mode
         sOptBtn.Size = UDim2.new(1, 0, 0, 24)
-        sOptBtn.BackgroundColor3 = Color3.fromRGB(28, 33, 52)
+        sOptBtn.BackgroundColor3 = Color3.fromRGB(36, 36, 40)
         sOptBtn.BorderSizePixel = 0
         sOptBtn.ZIndex = 26
         sOptBtn.Text = mode
-        sOptBtn.TextColor3 = Color3.fromRGB(170, 180, 205)
+        sOptBtn.TextColor3 = Color3.fromRGB(181, 181, 190)
         sOptBtn.TextSize = 12
         sOptBtn.Font = Enum.Font.Gotham
         sOptBtn.Parent = SortDropdownList
@@ -1590,29 +1595,29 @@ local function SwitchTab(tabName)
     ClearCache()
 
     if tabName == "Main" then
-        MainTabBtn.BackgroundColor3 = Color3.fromRGB(33, 39, 62)
-        MainTabBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
-        SettingTabBtn.BackgroundColor3 = Color3.fromRGB(14, 17, 28)
-        SettingTabBtn.TextColor3 = Color3.fromRGB(150, 162, 190)
+        MainTabBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
+        MainTabBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
+        SettingTabBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 23)
+        SettingTabBtn.TextColor3 = Color3.fromRGB(161, 161, 170)
         BulletLabel.Visible = true
         TrackerTextLabel.Visible = true
         HeaderCard.Visible = true
         ScrollFrame.Visible = true
         SortContainer.Visible = true
         SettingsPanel.Visible = false
-        BulletLabel.TextColor3 = Color3.fromRGB(52, 211, 153)
-        TrackerTextLabel.TextColor3 = Color3.fromRGB(52, 211, 153)
-        ScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(52, 211, 153)
+        BulletLabel.TextColor3 = Color3.fromRGB(56, 189, 248)
+        TrackerTextLabel.TextColor3 = Color3.fromRGB(56, 189, 248)
+        ScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(56, 189, 248)
         SortBtn.Text = "Island: " .. SelectedMainIsland .. " v"
         if AutoFarmEnabled then
-            AutoToggleBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
-            ToggleSwitch.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
+            AutoToggleBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
+            ToggleSwitch.BackgroundColor3 = Color3.fromRGB(56, 189, 248)
         end
     else
-        MainTabBtn.BackgroundColor3 = Color3.fromRGB(14, 17, 28)
-        MainTabBtn.TextColor3 = Color3.fromRGB(150, 162, 190)
-        SettingTabBtn.BackgroundColor3 = Color3.fromRGB(33, 39, 62)
-        SettingTabBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
+        MainTabBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 23)
+        MainTabBtn.TextColor3 = Color3.fromRGB(161, 161, 170)
+        SettingTabBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
+        SettingTabBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
         BulletLabel.Visible = false
         TrackerTextLabel.Visible = false
         HeaderCard.Visible = false
@@ -1635,20 +1640,21 @@ local function ToggleMinimize()
     IsAnimating = true
 
     if not IsMinimized then
+        Stable.RestorePos = Frame.Position
         TabBar.Visible = false
         LeftPanel.Visible = false
         RightPanel.Visible = false
         local tween1 = TweenService:Create(
             Frame,
             TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut),
-            { Size = UDim2.fromOffset(2, 380) }
+            { Size = UDim2.fromOffset(2, 420) }
         )
         tween1:Play()
         tween1.Completed:Wait()
         local tween2 = TweenService:Create(
             Frame,
             TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-            { Size = UDim2.fromOffset(60, 60) }
+            { Size = UDim2.fromOffset(56, 56), Position = UDim2.new(0.5, 0, 0, 36) }
         )
         tween2:Play()
         tween2.Completed:Wait()
@@ -1660,14 +1666,14 @@ local function ToggleMinimize()
         local tween1 = TweenService:Create(
             Frame,
             TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut),
-            { Size = UDim2.fromOffset(2, 380) }
+            { Size = UDim2.fromOffset(2, 420), Position = Stable.RestorePos or UDim2.new(0.5, 0, 0.5, 0) }
         )
         tween1:Play()
         tween1.Completed:Wait()
         local tween2 = TweenService:Create(
             Frame,
             TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut),
-            { Size = UDim2.fromOffset(580, 380) }
+            { Size = UDim2.fromOffset(580, 420), Position = Stable.RestorePos or UDim2.new(0.5, 0, 0.5, 0) }
         )
         tween2:Play()
         tween2.Completed:Wait()
@@ -1898,7 +1904,7 @@ local function CreateHorseEntry(data)
     local Entry = Instance.new("Frame")
     Entry.Name = tostring(data.UID)
     Entry.Size = UDim2.new(1, 0, 0, 34)
-    Entry.BackgroundColor3 = Color3.fromRGB(23, 27, 43)
+    Entry.BackgroundColor3 = Color3.fromRGB(30, 30, 34)
     Entry.BorderSizePixel = 0
 
     local EntryCorner = Instance.new("UICorner")
@@ -1932,7 +1938,7 @@ local function CreateHorseEntry(data)
     IslandLabel.Size = UDim2.new(0.25, 0, 1, 0)
     IslandLabel.Position = UDim2.new(0.45, 10, 0, 0)
     IslandLabel.BackgroundTransparency = 1
-    IslandLabel.TextColor3 = Color3.fromRGB(170, 180, 205)
+    IslandLabel.TextColor3 = Color3.fromRGB(181, 181, 190)
     IslandLabel.TextSize = 12
     IslandLabel.Font = Enum.Font.Gotham
     IslandLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -1944,7 +1950,7 @@ local function CreateHorseEntry(data)
     UniqueHairLabel.Size = UDim2.new(0.12, 0, 1, 0)
     UniqueHairLabel.Position = UDim2.new(0.70, 10, 0, 0)
     UniqueHairLabel.BackgroundTransparency = 1
-    UniqueHairLabel.TextColor3 = Color3.fromRGB(52, 211, 153)
+    UniqueHairLabel.TextColor3 = Color3.fromRGB(56, 189, 248)
     UniqueHairLabel.TextSize = 13
     UniqueHairLabel.Font = Enum.Font.GothamBold
     UniqueHairLabel.TextXAlignment = Enum.TextXAlignment.Center
@@ -1957,7 +1963,7 @@ local function CreateHorseEntry(data)
     CatchBtn.BorderSizePixel = 0
     CatchBtn.Text = "Catch"
     CatchBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
-    CatchBtn.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
+    CatchBtn.BackgroundColor3 = Color3.fromRGB(56, 189, 248)
     CatchBtn.TextSize = 12
     CatchBtn.Font = Enum.Font.GothamBold
     CatchBtn.Parent = Entry
@@ -2016,10 +2022,10 @@ local function RefreshList()
         entry.NameLabel.Text = horseData.Name
         entry.IslandLabel.Text = horseData.Island
         entry.UniqueHairLabel.Text = horseData.UniqueHairText
-        entry.UniqueHairLabel.TextColor3 = (horseData.UniqueHairText == "✓") and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(239, 68, 68)
+        entry.UniqueHairLabel.TextColor3 = (horseData.UniqueHairText == "✓") and Color3.fromRGB(56, 189, 248) or Color3.fromRGB(239, 68, 68)
 
         local isTargeting = (ActiveWalkTarget == horseData.Model)
-        local themeColor = Color3.fromRGB(52, 211, 153)
+        local themeColor = Color3.fromRGB(56, 189, 248)
         entry.WalkBtn.BackgroundColor3 = isTargeting and Color3.fromRGB(244, 63, 94) or themeColor
         entry.WalkBtn.TextColor3 = isTargeting and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(0, 0, 0)
         entry.WalkBtn.Text = isTargeting and "Stop" or "Catch"
@@ -2089,14 +2095,14 @@ LoadPersistentConfig = function()
                     CatchRemoteBox.Text = decoded.CatchRemote
                     if decoded.CatchRemote ~= "" then
                         CatchGenStatus.Text = "Saved: " .. decoded.CatchRemote
-                        CatchGenStatus.TextColor3 = Color3.fromRGB(52, 211, 153)
+                        CatchGenStatus.TextColor3 = Color3.fromRGB(56, 189, 248)
                     end
                 end
                 if decoded.TravelRemote then
                     TravelRemoteBox.Text = decoded.TravelRemote
                     if decoded.TravelRemote ~= "" then
                         TravelGenStatus.Text = "Saved: " .. decoded.TravelRemote
-                        TravelGenStatus.TextColor3 = Color3.fromRGB(52, 211, 153)
+                        TravelGenStatus.TextColor3 = Color3.fromRGB(56, 189, 248)
                     end
                 end
                 if decoded.LassoType then
@@ -2107,7 +2113,7 @@ LoadPersistentConfig = function()
                     ConfiguredLassoUID = decoded.LassoUID
                     UidTextBox.Text = decoded.LassoUID
                     LassoStatus.Text = "UID Loaded"
-                    LassoStatus.TextColor3 = Color3.fromRGB(52, 211, 153)
+                    LassoStatus.TextColor3 = Color3.fromRGB(56, 189, 248)
                     local lassoUI = findUIElement(LocalPlayer:WaitForChild("PlayerGui"), "Lasso Read Only")
                     if lassoUI and (lassoUI:IsA("TextBox") or lassoUI:IsA("TextLabel")) then
                         lassoUI.Text = decoded.LassoUID
@@ -2131,7 +2137,7 @@ LoadPersistentConfig = function()
                                 if chkBtn then
                                     local indicator = chkBtn:FindFirstChildOfClass("Frame")
                                     if indicator then
-                                        indicator.BackgroundColor3 = v and Color3.fromRGB(99, 102, 241) or Color3.fromRGB(52, 60, 90)
+                                        indicator.BackgroundColor3 = v and Color3.fromRGB(139, 92, 246) or Color3.fromRGB(58, 58, 64)
                                         local mark = indicator:FindFirstChildOfClass("TextLabel")
                                         if mark then
                                             mark.Visible = v
@@ -2146,23 +2152,23 @@ LoadPersistentConfig = function()
                     AutoFarmEnabled = decoded.AutoFarmEnabled
                     if AutoFarmEnabled then
                         AutoToggleBtn.Text = " Auto ON"
-                        local themeCol = Color3.fromRGB(52, 211, 153)
+                        local themeCol = Color3.fromRGB(56, 189, 248)
                         AutoToggleBtn.TextColor3 = themeCol
                         ToggleSwitch.BackgroundColor3 = themeCol
                         SwitchCircle.Position = UDim2.new(1, -16, 0.5, -7)
                         SwitchCircle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
                     else
                         AutoToggleBtn.Text = " Auto OFF"
-                        AutoToggleBtn.TextColor3 = Color3.fromRGB(170, 180, 205)
-                        ToggleSwitch.BackgroundColor3 = Color3.fromRGB(52, 60, 90)
+                        AutoToggleBtn.TextColor3 = Color3.fromRGB(181, 181, 190)
+                        ToggleSwitch.BackgroundColor3 = Color3.fromRGB(58, 58, 64)
                         SwitchCircle.Position = UDim2.new(0, 2, 0.5, -7)
-                        SwitchCircle.BackgroundColor3 = Color3.fromRGB(150, 162, 190)
+                        SwitchCircle.BackgroundColor3 = Color3.fromRGB(161, 161, 170)
                     end
                 end
                 if decoded.RemoteSpyEnabled ~= nil and decoded.RemoteSpyEnabled then
                     remoteSpyEnabled = true
                     RemoteSpyBtn.Text = "RemoteSpy: ON"
-                    RemoteSpyBtn.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
+                    RemoteSpyBtn.BackgroundColor3 = Color3.fromRGB(56, 189, 248)
                     RemoteSpyBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
                     pcall(function()
                         loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-SimpleSpy-PLUS-204560"))()
@@ -2190,16 +2196,16 @@ LoadPersistentConfig()
 ;_G.__NORMS_GUARD("section 3", function()
 
 local C = {
-    card = Color3.fromRGB(19, 23, 37),
-    btn = Color3.fromRGB(33, 39, 62),
-    field = Color3.fromRGB(11, 14, 24),
-    text = Color3.fromRGB(228, 233, 247),
-    muted = Color3.fromRGB(120, 133, 166),
-    dim = Color3.fromRGB(150, 162, 190),
-    green = Color3.fromRGB(52, 211, 153),
+    card = Color3.fromRGB(24, 24, 27),
+    btn = Color3.fromRGB(39, 39, 43),
+    field = Color3.fromRGB(18, 18, 21),
+    text = Color3.fromRGB(244, 244, 245),
+    muted = Color3.fromRGB(113, 113, 122),
+    dim = Color3.fromRGB(161, 161, 170),
+    green = Color3.fromRGB(56, 189, 248),
     red = Color3.fromRGB(239, 68, 68),
     amber = Color3.fromRGB(251, 191, 36),
-    indigo = Color3.fromRGB(99, 102, 241),
+    indigo = Color3.fromRGB(139, 92, 246),
     dark = Color3.fromRGB(125, 35, 40),
     black = Color3.fromRGB(0, 0, 0),
     white = Color3.fromRGB(255, 255, 255),
@@ -2325,6 +2331,8 @@ function A.save()
             writefile(ADDON_CFG, HttpService:JSONEncode({
                 SellRemote = S.Remote,
                 SellCategory = S.Category,
+                AutoSell = S.AutoOn == true,
+                AutoSellMinutes = 5,
                 ShopAmount = S.ShopAmount,
             }))
         end
@@ -2358,7 +2366,7 @@ for i, b in ipairs(tabList) do
     b.AutoButtonColor = false
     local st = Instance.new("UIStroke")
     st.Name = "ActiveStroke"
-    st.Color = Color3.fromRGB(52, 211, 153)
+    st.Color = Color3.fromRGB(56, 189, 248)
     st.Thickness = 1.2
     st.Transparency = 0.35
     st.Enabled = false
@@ -2369,7 +2377,7 @@ Stable.TabBtns = {Main = MainTabBtn, Inventory = SellTabBtn, Shop = A.ShopTabBtn
 local function setTabColors(active)
     for name, b in pairs(Stable.TabBtns) do
         local on = (name == active)
-        b.BackgroundColor3 = on and C.btn or Color3.fromRGB(14, 17, 28)
+        b.BackgroundColor3 = on and C.btn or Color3.fromRGB(20, 20, 23)
         b.TextColor3 = on and C.green or C.dim
         local st = b:FindFirstChild("ActiveStroke")
         if st then st.Enabled = on end
@@ -3267,6 +3275,7 @@ S.AutoBtn.MouseButton1Click:Connect(function()
         S.AutoBtn.TextColor3 = C.white
         S.AutoInfo.Text = "Auto sell is off. It never runs when the filter is All."
     end
+    A.save()
 end)
 
 task.spawn(function()
@@ -3748,6 +3757,12 @@ pcall(function()
             if type(d.ShopAmount) == "string" and d.ShopAmount ~= "" then
                 S.ShopAmount = d.ShopAmount
                 A.ShopAmountBox.Text = d.ShopAmount
+            end
+            if d.AutoSell == true then
+                S.AutoOn = true
+                S.AutoNext = tick() + 300
+                S.AutoBtn.Text = "Auto sell filter every 5 min: ON"
+                S.AutoBtn.TextColor3 = C.green
             end
             A.updateSellStatus()
         end
@@ -4273,7 +4288,7 @@ task.spawn(function()
                         local lName = LassoNameBox and LassoNameBox.Text ~= "" and LassoNameBox.Text or SelectedLasso
                         local countdown = CatchCountdownRemaining or CATCH_TIMEOUT_SECONDS
                         StatusText.Text = "STATUS: Catching (" .. lName .. ")... [" .. tostring(countdown) .. "s]"
-                        StatusText.TextColor3 = Color3.fromRGB(52, 211, 153)
+                        StatusText.TextColor3 = Color3.fromRGB(56, 189, 248)
                     end
 
                     pcall(function()
@@ -4318,7 +4333,7 @@ task.spawn(function()
                 StatusText.TextColor3 = Color3.fromRGB(148, 163, 184)
             else
                 StatusText.Text = "STATUS: Searching on " .. SelectedMainIsland .. "..."
-                StatusText.TextColor3 = Color3.fromRGB(52, 211, 153)
+                StatusText.TextColor3 = Color3.fromRGB(56, 189, 248)
             end
         end
 
@@ -4442,49 +4457,68 @@ end)
 --// THIS IS PH
 
 --// ============================================================================
---// UI SKIN: gradient window, accent title, hover outlines on buttons
+--// UI SKIN (minimal): zinc + sky, gradient border, shimmering title, hover outlines
 --// ============================================================================
 ;_G.__NORMS_GUARD("section 6 (skin)", function()
-    local accentA, accentB = Color3.fromRGB(52, 211, 153), Color3.fromRGB(99, 102, 241)
+    local sky, violet = Color3.fromRGB(56, 189, 248), Color3.fromRGB(139, 92, 246)
 
     local bg = Instance.new("UIGradient")
     bg.Rotation = 90
-    bg.Color = ColorSequence.new(Color3.fromRGB(16, 20, 33), Color3.fromRGB(9, 11, 19))
+    bg.Color = ColorSequence.new(Color3.fromRGB(22, 22, 25), Color3.fromRGB(13, 13, 15))
     bg.Parent = Frame
 
     UIStroke.Color = Color3.fromRGB(255, 255, 255)
-    UIStroke.Thickness = 1.4
-    UIStroke.Transparency = 0.25
+    UIStroke.Thickness = 1.2
+    UIStroke.Transparency = 0.3
     local sg = Instance.new("UIGradient")
     sg.Rotation = 35
-    sg.Color = ColorSequence.new(accentA, accentB)
+    sg.Color = ColorSequence.new(sky, violet)
     sg.Parent = UIStroke
 
-    TitleText.Size = UDim2.new(0, 70, 1, 0)
-    TitleText.TextSize = 17
-    local tg = Instance.new("UIGradient")
-    tg.Color = ColorSequence.new(accentA, accentB)
-    tg.Parent = TitleText
+    -- one title: "NORMS Horse Tracker" with a light that sweeps from left to right
+    local sub = TitleBar:FindFirstChild("Subtitle")
+    if sub then sub.Visible = false end
+    TitleText.Text = "NORMS  Horse Tracker"
+    TitleText.Size = UDim2.new(0, 230, 1, 0)
+    TitleText.TextSize = 16
+    TitleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    local function shimmer(label, base)
+        label.TextColor3 = Color3.fromRGB(255, 255, 255)
+        local g = Instance.new("UIGradient")
+        g.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, base),
+            ColorSequenceKeypoint.new(0.40, base),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(0.60, base),
+            ColorSequenceKeypoint.new(1, base),
+        })
+        g.Offset = Vector2.new(-1.6, 0)
+        g.Parent = label
+        TweenService:Create(g, TweenInfo.new(2.6, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, 0), {Offset = Vector2.new(1.6, 0)}):Play()
+    end
+    shimmer(TitleText, sky)
+    shimmer(MinimizedSquare, sky)
 
     local line = TitleBar:FindFirstChild("TitleDivider")
     if line then
         line.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        line.Size = UDim2.new(1, -24, 0, 2)
+        line.Size = UDim2.new(1, -24, 0, 1)
         line.Position = UDim2.new(0, 12, 1, 0)
         local lg = Instance.new("UIGradient")
-        lg.Color = ColorSequence.new(accentA, accentB)
+        lg.Color = ColorSequence.new(sky, violet)
         lg.Parent = line
     end
 
-    TabBar.BackgroundColor3 = Color3.fromRGB(12, 15, 25)
+    TabBar.BackgroundColor3 = Color3.fromRGB(18, 18, 21)
+    MinimizeBtn.TextColor3 = Color3.fromRGB(161, 161, 170)
 
-    -- hover outline on every solid button (does not touch the button colours the script changes at runtime)
+    -- hover outline on every solid button (does not touch the colours the script changes at runtime)
     local function skinButton(b)
         if not b:IsA("TextButton") or b.BackgroundTransparency >= 1 or b:FindFirstChild("HoverStroke") then return end
         b.AutoButtonColor = false
         local st = Instance.new("UIStroke")
         st.Name = "HoverStroke"
-        st.Color = accentA
+        st.Color = sky
         st.Thickness = 1.2
         st.Transparency = 0.2
         st.Enabled = false
