@@ -4247,25 +4247,35 @@ local function ensureIsland(island)
         return false
     end
 
+    -- hold the character the moment the travel returns, so it can not sink through
+    -- terrain that has not streamed in yet
+    local function hold()
+        local char, root, hum = getChar()
+        if not root then return nil end
+        pcall(function()
+            EnableNoClip(char)
+            hum.PlatformStand = true
+            root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+            root.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+            root.Anchored = true
+        end)
+        patrolHeld = true
+        return root
+    end
+    hold()
+
     local t0 = tick()
     while tick() - t0 < 15 do
+        hold()
         if interrupted() then return false end
         if GetCurrentPlayerIsland() == island or tick() - t0 > 3 then break end
-        task.wait(0.1)
+        task.wait(0.05)
     end
 
-    -- after the travel: lift the character 80 studs above where it landed
+    -- lift 80 studs above where it landed (still held)
     do
-        local _, root = getChar()
-        if root then
-            pcall(function()
-                root.CFrame = root.CFrame + Vector3.new(0, 80, 0)
-                root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-                root.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-            end)
-            -- no collision during the 5s wait
-            pcall(function() EnableNoClip(LocalPlayer.Character) end)
-        end
+        local root = hold()
+        if root then pcall(function() root.CFrame = root.CFrame + Vector3.new(0, 80, 0) end) end
     end
 
     -- after the travel: turn Auto OFF, wait 5 seconds, turn it ON again, then patrol starts
@@ -4293,8 +4303,28 @@ local function ensureIsland(island)
     end
     patrolStatus("PATROL: Auto off for 5s after travel...")
     setAutoUI(false)
-    task.wait(5)
-    -- collision back on
+    local t5 = tick()
+    while tick() - t5 < 5 do
+        hold()
+        task.wait(0.1)
+    end
+
+    -- put the character on top of the real ground (ray from far above), collision back on
+    do
+        local root = hold()
+        if root then
+            pcall(function()
+                local params = RaycastParams.new()
+                params.FilterType = Enum.RaycastFilterType.Exclude
+                params.FilterDescendantsInstances = {LocalPlayer.Character}
+                local from = Vector3.new(root.Position.X, root.Position.Y + 3000, root.Position.Z)
+                local hit = Workspace:Raycast(from, Vector3.new(0, -6000, 0), params)
+                if hit then
+                    root.CFrame = CFrame.new(hit.Position + Vector3.new(0, 6, 0))
+                end
+            end)
+        end
+    end
     pcall(function() DisableNoClip(LocalPlayer.Character) end)
     if ScreenGui and ScreenGui.Parent then setAutoUI(true) end
     Stable.Gate.Locked = false
