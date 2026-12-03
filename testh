@@ -322,7 +322,7 @@ ScreenGui.Parent = guiParent
 
 local Frame = Instance.new("Frame")
 Frame.Name = "MainFrame"
-Frame.Size = UDim2.fromOffset(580, 420)
+Frame.Size = UDim2.fromOffset(580, 380)
 -- Centered with an anchor point so the UIScale below shrinks it around the middle
 Frame.AnchorPoint = Vector2.new(0.5, 0.5)
 Frame.Position = UDim2.new(0.5, 0, 0.5, 0)
@@ -340,7 +340,7 @@ do
         local cam = Workspace.CurrentCamera
         local vp = cam and cam.ViewportSize
         if vp then
-            scale = math.clamp(math.min(vp.X / 640, vp.Y / 480), MIN_UI_SCALE, MAX_UI_SCALE)
+            scale = math.clamp(math.min(vp.X / 640, vp.Y / 440), MIN_UI_SCALE, MAX_UI_SCALE)
         end
     end)
     local uiScale = Instance.new("UIScale")
@@ -478,35 +478,32 @@ end)
 
 local LeftPanel = Instance.new("ScrollingFrame")
 LeftPanel.Name = "LeftPanel"
-LeftPanel.Size = UDim2.new(1, -24, 0, 46)
-LeftPanel.Position = UDim2.new(0, 12, 0, 90)
+LeftPanel.Size = UDim2.new(0, 156, 1, -94)
+LeftPanel.Position = UDim2.new(0, 12, 0, 84)
 LeftPanel.BackgroundTransparency = 1
 LeftPanel.BorderSizePixel = 0
 LeftPanel.CanvasSize = UDim2.new(0, 0, 0, 0)
-LeftPanel.ScrollBarThickness = 0
-LeftPanel.ScrollingEnabled = false
+LeftPanel.ScrollBarThickness = 3
 LeftPanel.ScrollBarImageColor3 = Color3.fromRGB(56, 189, 248)
 LeftPanel.Parent = Frame
 
 local LeftLayout = Instance.new("UIListLayout")
 LeftLayout.SortOrder = Enum.SortOrder.LayoutOrder
 LeftLayout.Padding = UDim.new(0, 8)
-LeftLayout.FillDirection = Enum.FillDirection.Horizontal
-LeftLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
-LeftLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+LeftLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 LeftLayout.Parent = LeftPanel
 
 local LeftPadding = Instance.new("UIPadding")
-LeftPadding.PaddingTop = UDim.new(0, 0)
-LeftPadding.PaddingBottom = UDim.new(0, 0)
-LeftPadding.PaddingLeft = UDim.new(0, 0)
-LeftPadding.PaddingRight = UDim.new(0, 0)
+LeftPadding.PaddingTop = UDim.new(0, 2)
+LeftPadding.PaddingBottom = UDim.new(0, 6)
+LeftPadding.PaddingLeft = UDim.new(0, 2)
+LeftPadding.PaddingRight = UDim.new(0, 2)
 LeftPadding.Parent = LeftPanel
 
 
 local ProfileCard = Instance.new("Frame")
 ProfileCard.Name = "ProfileCard"
-ProfileCard.Size = UDim2.new(0.36, -6, 1, 0)
+ProfileCard.Size = UDim2.new(1, 0, 0, 58)
 ProfileCard.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 ProfileCard.BorderSizePixel = 0
 ProfileCard.LayoutOrder = 1
@@ -555,7 +552,7 @@ RankLbl.Parent = ProfileCard
 
 local AutoToggleCard = Instance.new("Frame")
 AutoToggleCard.Name = "AutoToggleCard"
-AutoToggleCard.Size = UDim2.new(0.30, -6, 1, 0)
+AutoToggleCard.Size = UDim2.new(1, 0, 0, 38)
 AutoToggleCard.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 AutoToggleCard.BorderSizePixel = 0
 AutoToggleCard.LayoutOrder = 2
@@ -704,7 +701,7 @@ SettingsLayout.Parent = SettingsPanel
 
 local FilterCard = Instance.new("Frame")
 FilterCard.Name = "FilterCard"
-FilterCard.Size = UDim2.new(0.34, -4, 1, 0)
+FilterCard.Size = UDim2.new(1, 0, 0, 38)
 FilterCard.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 FilterCard.BorderSizePixel = 0
 FilterCard.LayoutOrder = 3
@@ -741,14 +738,12 @@ end)
 
 local RarityFilterContainer = Instance.new("Frame")
 RarityFilterContainer.Name = "RarityFilterContainer"
-RarityFilterContainer.Size = UDim2.new(0, 190, 0, 144)
+RarityFilterContainer.Size = UDim2.new(1, 0, 0, 144)
 RarityFilterContainer.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 RarityFilterContainer.BorderSizePixel = 0
 RarityFilterContainer.Visible = false
 RarityFilterContainer.LayoutOrder = 4
-RarityFilterContainer.Position = UDim2.new(1, -202, 0, 140)
-RarityFilterContainer.ZIndex = 30
-RarityFilterContainer.Parent = Frame
+RarityFilterContainer.Parent = LeftPanel
 
 local RarityFilterCorner = Instance.new("UICorner")
 RarityFilterCorner.CornerRadius = UDim.new(0, 10)
@@ -837,8 +832,8 @@ end)
 
 local RightPanel = Instance.new("Frame")
 RightPanel.Name = "RightPanel"
-RightPanel.Size = UDim2.new(1, -24, 1, -154)
-RightPanel.Position = UDim2.new(0, 12, 0, 144)
+RightPanel.Size = UDim2.new(1, -184, 1, -94)
+RightPanel.Position = UDim2.new(0, 172, 0, 84)
 RightPanel.BackgroundTransparency = 1
 RightPanel.Parent = Frame
 
@@ -1647,7 +1642,7 @@ local function ToggleMinimize()
         local tween1 = TweenService:Create(
             Frame,
             TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut),
-            { Size = UDim2.fromOffset(2, 420) }
+            { Size = UDim2.fromOffset(2, 380) }
         )
         tween1:Play()
         tween1.Completed:Wait()
@@ -1666,14 +1661,14 @@ local function ToggleMinimize()
         local tween1 = TweenService:Create(
             Frame,
             TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut),
-            { Size = UDim2.fromOffset(2, 420), Position = Stable.RestorePos or UDim2.new(0.5, 0, 0.5, 0) }
+            { Size = UDim2.fromOffset(2, 380), Position = Stable.RestorePos or UDim2.new(0.5, 0, 0.5, 0) }
         )
         tween1:Play()
         tween1.Completed:Wait()
         local tween2 = TweenService:Create(
             Frame,
             TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut),
-            { Size = UDim2.fromOffset(580, 420), Position = Stable.RestorePos or UDim2.new(0.5, 0, 0.5, 0) }
+            { Size = UDim2.fromOffset(580, 380), Position = Stable.RestorePos or UDim2.new(0.5, 0, 0.5, 0) }
         )
         tween2:Play()
         tween2.Completed:Wait()
