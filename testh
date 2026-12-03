@@ -1689,7 +1689,7 @@ local minDragStart = nil
 local hasMoved = false
 
 TitleBar.InputBegan:Connect(function(input)
-    if (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) and not IsMinimized then
+    if (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) and false then
         Dragging = true
         DragStart = input.Position
         StartPos = Frame.Position
@@ -1712,10 +1712,7 @@ UserInputService.InputChanged:Connect(function(input)
             if delta.Magnitude > 5 then
                 hasMoved = true
             end
-            Frame.Position = UDim2.new(StartPos.X.Scale, StartPos.X.Offset + delta.X, StartPos.Y.Scale, StartPos.Y.Offset + delta.Y)
-        elseif not IsMinimized and DragStart then
-            local delta = input.Position - DragStart
-            Frame.Position = UDim2.new(StartPos.X.Scale, StartPos.X.Offset + delta.X, StartPos.Y.Scale, StartPos.Y.Offset + delta.Y)
+            -- window position is locked (no dragging)
         end
     end
 end)
@@ -2210,7 +2207,7 @@ local C = {
 local A = {}                       -- add-on functions / state
 local S = {                        -- selling state
     Remote = "Event1",
-    ShopAmount = "1000",
+    ShopAmount = "2000",
     Category = "Normal Horse",
     Loaded = false,
     AutoOn = false,
@@ -2329,7 +2326,7 @@ function A.save()
                 SellCategory = S.Category,
                 AutoSell = S.AutoOn == true,
                 AutoSellMinutes = 5,
-                ShopAmount = S.ShopAmount,
+                ShopIceAmount = S.ShopAmount,
             }))
         end
     end)
@@ -2484,7 +2481,7 @@ local function buyLoop(item, shopName, box, setState, active)
             if A.ShopRemoteBox then A.ShopRemoteBox.Text = rn end
             local remote = Events:FindFirstChild(rn)
             if not remote then
-                setStatus(A.ShopStatus, rn .. " not found.", C.red)
+                setStatus(A.ShopStatus, "Remote not found.", C.red)
                 break
             end
             local n = math.min(1000, target - bought)
@@ -2507,9 +2504,10 @@ A.ShopAmountBox = toggleRow(1, "Buy Ice Shard", "Amount", function(box, setState
     buyLoop(6, "Glacier Island Shop", box, setState, active)
 end)
 A.ShopAmountBox.Text = S.ShopAmount
-toggleRow(2, "Buy Lasso", "Amount", function(box, setState, active)
+A.LassoAmountBox = toggleRow(2, "Buy Lasso", "Amount", function(box, setState, active)
     buyLoop(1, "Glacier Island Shop", box, setState, active)
 end)
+A.LassoAmountBox.Text = "1000"
 toggleRow(3, "Craft", "Spam / Amt", function(box, setState, active)
     task.spawn(function()
         local limit = parseAmount(box.Text)
@@ -2518,7 +2516,7 @@ toggleRow(3, "Craft", "Spam / Amt", function(box, setState, active)
             local cn = Stable.IslandGroup() and "Event9" or "Event8"
             local remote = Events:FindFirstChild(cn)
             if not remote then
-                setStatus(A.ShopStatus, cn .. " not found.", C.red)
+                setStatus(A.ShopStatus, "Remote not found.", C.red)
                 break
             end
             pcall(function() remote:FireServer("Craft", {id = 1243, variants = {}, amt = 250}) end)
@@ -2536,10 +2534,10 @@ toggleRow(3, "Craft", "Spam / Amt", function(box, setState, active)
     end)
 end)
 
-local info = cardFrame(A.ShopPanel, 4, 52)
+local info = cardFrame(A.ShopPanel, 4, 30)
 A.ShopStatus = lbl(info, "Ready. Blank craft amount = spam.", UDim2.new(0, 10, 0, 6), UDim2.new(1, -20, 0, 16), 10, C.dim)
-lbl(info, "Buy remote (auto)", UDim2.new(0, 10, 0, 30), UDim2.new(0.5, 0, 0, 16), 10, C.muted)
-A.ShopRemoteBox = lbl(info, Stable.Remote("sell"), UDim2.new(0.5, 0, 0, 30), UDim2.new(0.5, -10, 0, 16), 11, C.green, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+A.ShopRemoteBox = lbl(info, "", UDim2.new(0.5, 0, 0, 30), UDim2.new(0.5, -10, 0, 16), 11, C.green, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+A.ShopRemoteBox.Visible = false
 end)
 if not shopOk then warn("[NORMS] Shop & Craft tab failed: " .. tostring(shopErr)) end
 
@@ -2548,6 +2546,10 @@ if not shopOk then warn("[NORMS] Shop & Craft tab failed: " .. tostring(shopErr)
 --//   Remote: Event23 on Mainland / Blizzard / Forest, Event22 elsewhere (own island checked first).
 --// ============================================================================
 local tradeOk, tradeErr = pcall(function()
+local function parseAmount(text)
+    local digits = tostring(text or ""):gsub("[^%d]", "")
+    return tonumber(digits)
+end
 local TRADE_FILTERS = {"All", "Island Unique Hair", "Mismatched Hair", "Natural Dyed Hair", "Horned"}
 A.TradeTarget = nil
 A.TradeFilter = "Island Unique Hair"
@@ -2623,10 +2625,10 @@ A.TradeBtn.MouseButton1Click:Connect(function()
         task.wait(1)
         local remote, rn = A.tradeRemote()
         if not remote then
-            setStatus(A.TradeStatus, rn .. " not found.", C.red)
+            setStatus(A.TradeStatus, "Remote not found.", C.red)
         else
             local ok = pcall(function() remote:FireServer("Request", p) end)
-            setStatus(A.TradeStatus, ok and ("Trade requested via " .. rn) or "Request failed.", ok and C.green or C.red)
+            setStatus(A.TradeStatus, ok and "Trade requested" or "Request failed.", ok and C.green or C.red)
         end
         A.TradeBusy = false
     end)
@@ -2711,10 +2713,14 @@ A.TAddBtn.MouseButton1Click:Connect(function()
                 setStatus(A.TAddStatus, "Trade remote not found.", C.red)
                 break
             end
-            pcall(function() remote:FireServer("Add", uid) end)
+            local okF, errF = pcall(function() remote:FireServer("Add", uid) end)
+            if not okF then
+                setStatus(A.TAddStatus, "Send failed: " .. tostring(errF), C.red)
+                break
+            end
             sent += 1
             setStatus(A.TAddStatus, string.format("Added %d / %d (%s)", sent, #list, A.TradeFilter), C.amber)
-            task.wait(0.1)
+            task.wait(0.3)
         end
         setStatus(A.TAddStatus, string.format("%s: sent %d / %d", A.TStop and "Stopped" or "Done", sent, #list), A.TStop and C.amber or C.green)
         A.TAdding, A.TStop = false, false
@@ -3205,7 +3211,7 @@ local sellCard = cardFrame(SellPanel, 2, 132)
 cardTitle(sellCard, "SELL FILTER")
 S.CatBtn = btn(sellCard, "Filter: " .. S.Category .. " (tap to change)", UDim2.new(0, 10, 0, 26), UDim2.new(1, -20, 0, 26))
 S.SellBtn = btn(sellCard, "SELL FILTERED", UDim2.new(0, 10, 0, 58), UDim2.new(1, -20, 0, 30), C.dark)
-S.SellStatus = lbl(sellCard, "Remote: " .. S.Remote .. " | Filter: " .. S.Category, UDim2.new(0, 10, 0, 94), UDim2.new(1, -20, 0, 34), 10, C.dim)
+S.SellStatus = lbl(sellCard, "Filter: " .. S.Category, UDim2.new(0, 10, 0, 94), UDim2.new(1, -20, 0, 34), 10, C.dim)
 
 local autoCard = cardFrame(SellPanel, 3, 92)
 cardTitle(autoCard, "AUTO SELL")
@@ -3278,7 +3284,7 @@ function A.refreshInv()
 end
 
 function A.updateSellStatus()
-    setStatus(S.SellStatus, "Remote: " .. S.Remote .. " | Filter: " .. S.Category, C.dim)
+    setStatus(S.SellStatus, "Filter: " .. S.Category, C.dim)
 end
 
 --// FIXED SELL FUNCTION
@@ -3299,7 +3305,7 @@ function A.sell(isAuto)
     S.Remote = Stable.Remote("sell")
     local remote = Events:FindFirstChild(S.Remote)
     if not remote or not remote:IsA("RemoteEvent") then
-        setStatus(st, S.Remote .. " was not found in Communication.Events.", C.red)
+        setStatus(st, "Sell remote not found.", C.red)
         return
     end
 
@@ -3564,6 +3570,8 @@ TravelConfigCard.Visible = false
 sellRemCard.Visible = false
 do
     local rc = CreateSettingsGroup("REMOTES (FIXED, AUTO BY ISLAND)", 4, 108)
+    rc.Visible = false
+    RemoteSpyCard.Visible = false
     local rIsland = lbl(rc, "Island: -", UDim2.new(0, 10, 0, 26), UDim2.new(1, -20, 0, 16), 11, C.text, Enum.Font.GothamBold)
     local rCatch = lbl(rc, "Catch: -", UDim2.new(0, 10, 0, 46), UDim2.new(1, -20, 0, 16), 11, C.text)
     local rSell = lbl(rc, "Sell / Shop: -", UDim2.new(0, 10, 0, 64), UDim2.new(1, -20, 0, 16), 11, C.text)
@@ -3949,9 +3957,9 @@ pcall(function()
                 S.RemoteBox.Text = S.Remote
                 setStatus(S.FindStatus, "Saved: " .. S.Remote, C.green)
             end
-            if type(d.ShopAmount) == "string" and d.ShopAmount ~= "" then
-                S.ShopAmount = d.ShopAmount
-                A.ShopAmountBox.Text = d.ShopAmount
+            if type(d.ShopIceAmount) == "string" and d.ShopIceAmount ~= "" then
+                S.ShopAmount = d.ShopIceAmount
+                A.ShopAmountBox.Text = d.ShopIceAmount
             end
             if d.AutoSell == true then
                 S.AutoOn = true
@@ -4160,7 +4168,7 @@ local function ensureIsland(island)
     local travelName = Stable.Remote("travel")
     local travelFunc = travelName ~= "" and Functions:FindFirstChild(travelName)
     if not travelFunc then
-        patrolStatus("PATROL: travel remote " .. travelName .. " not found")
+        patrolStatus("PATROL: travel remote not found")
         task.wait(2)
         return false
     end
@@ -4712,6 +4720,18 @@ end)
         lg.Parent = line
     end
 
+    Stable.Version = "v10.4"
+    local ver = Instance.new("TextLabel")
+    ver.Name = "VersionLabel"
+    ver.BackgroundTransparency = 1
+    ver.Text = Stable.Version
+    ver.TextColor3 = Color3.fromRGB(113, 113, 122)
+    ver.TextSize = 9
+    ver.Font = Enum.Font.GothamBold
+    ver.TextXAlignment = Enum.TextXAlignment.Right
+    ver.Size = UDim2.new(0, 40, 1, 0)
+    ver.Position = UDim2.new(1, -78, 0, 0)
+    ver.Parent = TitleBar
     TabBar.BackgroundColor3 = Color3.fromRGB(18, 18, 21)
     MinimizeBtn.TextColor3 = Color3.fromRGB(161, 161, 170)
 
