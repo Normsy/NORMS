@@ -4254,6 +4254,18 @@ local function ensureIsland(island)
         task.wait(0.1)
     end
 
+    -- after the travel: lift the character 80 studs above where it landed
+    do
+        local _, root = getChar()
+        if root then
+            pcall(function()
+                root.CFrame = root.CFrame + Vector3.new(0, 80, 0)
+                root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                root.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+            end)
+        end
+    end
+
     -- after the travel: turn Auto OFF, wait 5 seconds, turn it ON again, then patrol starts
     local function setAutoUI(on)
         AutoFarmEnabled = on
