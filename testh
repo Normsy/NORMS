@@ -4112,6 +4112,44 @@ local PATROL_HEIGHT_OFFSET = 3     -- studs above each spawn point
 local SCAN_PAUSE = 0.7             -- seconds to wait at each point so horses can stream in/scan
 
 local routeIdx, pointIdx = 1, 1
+
+-- two separate loops:  A = Jungle -> Lunar -> Volcano -> Jungle ...
+--                      B = Royal -> Desert -> Glacier -> Mountain -> Royal ...
+local function groupOf(name)
+    local l = tostring(name):lower()
+    if l:find("jungle", 1, true) or l:find("lunar", 1, true) or l:find("volcano", 1, true) then return "A" end
+    if l:find("royal", 1, true) or l:find("desert", 1, true) or l:find("glacier", 1, true)
+        or l:find("mountain", 1, true) or l:find("haunted", 1, true) then return "B" end
+    return nil
+end
+-- next island of the same loop that has patrol points
+local function nextInLoop(i)
+    local g = groupOf(Route[i].Island)
+    local j = i
+    for _ = 1, #Route do
+        j = j % #Route + 1
+        if groupOf(Route[j].Island) == g and #Route[j].Points > 0 then return j end
+    end
+    return i
+end
+-- start the patrol on the loop of the island you are standing on
+local function syncStartIsland()
+    local ok, isl = pcall(GetCurrentPlayerIsland)
+    if not (ok and type(isl) == "string") then return end
+    local l = isl:lower()
+    for i, e in ipairs(Route) do
+        local key = e.Island:lower():match("^(%a+)")
+        if key and #e.Points > 0 and l:find(key, 1, true) then
+            if Stable.PatrolOff or routeIdx ~= i then routeIdx, pointIdx = i, 1 end
+            Stable.PatrolOff = false
+            return
+        end
+    end
+    -- Mainland / Forest / Blizzard (no patrol points yet): do not patrol
+    Stable.PatrolOff = true
+end
+Stable.PatrolOff = false
+local lastAuto = false
 local patrolTween = nil
 local patrolHeld = false           -- true while the patrol has the character anchored
 
@@ -4244,8 +4282,7 @@ local function advance()
     pointIdx += 1
     if pointIdx > #Route[routeIdx].Points then
         pointIdx = 1
-        routeIdx = routeIdx % #Route + 1
-        -- Jungle -> Lunar -> Volcano -> back to Jungle
+        routeIdx = nextInLoop(routeIdx)
     end
 end
 
@@ -4253,16 +4290,25 @@ task.spawn(function()
     while ScreenGui.Parent do
         task.wait(0.25)
 
+        -- Auto just switched on: begin at the loop of the island we are in
+        if AutoFarmEnabled and not lastAuto then pcall(syncStartIsland) end
+        lastAuto = AutoFarmEnabled
+        -- no patrol on islands without points; re-check now and then (e.g. after you move)
+        if AutoFarmEnabled and Stable.PatrolOff then
+            Stable.PatrolTick = (Stable.PatrolTick or 0) + 1
+            if Stable.PatrolTick % 8 == 0 then pcall(syncStartIsland) end
+        end
+
         -- Auto was turned off while the patrol still held the character: free it
         if patrolHeld and not AutoFarmEnabled and not ActiveWalkTarget then
             release()
         end
 
-        if AutoFarmEnabled and not ActiveWalkTarget and getChar() and not anyHorse() then
+        if AutoFarmEnabled and not Stable.PatrolOff and not ActiveWalkTarget and getChar() and not anyHorse() then
             pcall(function()
                 local guard = 0
                 while #Route[routeIdx].Points == 0 and guard < #Route do
-                    routeIdx = routeIdx % #Route + 1
+                    routeIdx = nextInLoop(routeIdx)
                     pointIdx = 1
                     guard += 1
                 end
