@@ -4247,36 +4247,41 @@ local function ensureIsland(island)
         return false
     end
 
-    -- hold the character in place right after the teleport so it can not fall through
-    -- the land while the island is still streaming in (that is what killed it)
-    local function freeze()
-        local char, root, hum = getChar()
-        if not root then return end
-        pcall(function()
-            EnableNoClip(char)
-            hum.PlatformStand = true
-            root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-            root.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-            root.Anchored = true
-        end)
-        patrolHeld = true
-    end
-    freeze()
-
     local t0 = tick()
     while tick() - t0 < 15 do
-        freeze()
         if interrupted() then return false end
         if GetCurrentPlayerIsland() == island or tick() - t0 > 3 then break end
         task.wait(0.1)
     end
-    -- keep holding while the new island streams in
-    local t1 = tick()
-    while tick() - t1 < 1.5 do
-        freeze()
-        if (not AutoFarmEnabled) or ActiveWalkTarget ~= nil then return false end
-        task.wait(0.1)
+
+    -- after the travel: turn Auto OFF, wait 5 seconds, turn it ON again, then patrol starts
+    local function setAutoUI(on)
+        AutoFarmEnabled = on
+        if on then
+            AutoToggleBtn.Text = " Auto ON"
+            AutoToggleBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
+            ToggleSwitch.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
+            SwitchCircle.Position = UDim2.new(1, -16, 0.5, -7)
+            SwitchCircle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        else
+            AutoToggleBtn.Text = " Auto OFF"
+            AutoToggleBtn.TextColor3 = Color3.fromRGB(181, 181, 190)
+            ToggleSwitch.BackgroundColor3 = Color3.fromRGB(58, 58, 64)
+            SwitchCircle.Position = UDim2.new(0, 2, 0.5, -7)
+            SwitchCircle.BackgroundColor3 = Color3.fromRGB(161, 161, 170)
+            CatchWatchdogToken += 1
+            CatchWatchdogRunning = false
+            CatchCountdownRemaining = nil
+            ActiveWalkTarget = nil
+            ActiveTargetIsland = nil
+            TargetUID = nil
+        end
     end
+    patrolStatus("PATROL: Auto off for 5s after travel...")
+    setAutoUI(false)
+    task.wait(5)
+    if ScreenGui and ScreenGui.Parent then setAutoUI(true) end
+    Stable.Gate.Locked = false
     return true
 end
 
