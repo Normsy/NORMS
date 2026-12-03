@@ -4301,10 +4301,10 @@ local function ensureIsland(island)
             TargetUID = nil
         end
     end
-    patrolStatus("PATROL: Auto off for 5s after travel...")
+    patrolStatus("PATROL: Auto off for 2.9s after travel...")
     setAutoUI(false)
     local t5 = tick()
-    while tick() - t5 < 5 do
+    while tick() - t5 < 2.9 do
         hold()
         task.wait(0.1)
     end
