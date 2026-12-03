@@ -4263,6 +4263,8 @@ local function ensureIsland(island)
                 root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
                 root.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
             end)
+            -- no collision during the 5s wait
+            pcall(function() EnableNoClip(LocalPlayer.Character) end)
         end
     end
 
@@ -4292,6 +4294,8 @@ local function ensureIsland(island)
     patrolStatus("PATROL: Auto off for 5s after travel...")
     setAutoUI(false)
     task.wait(5)
+    -- collision back on
+    pcall(function() DisableNoClip(LocalPlayer.Character) end)
     if ScreenGui and ScreenGui.Parent then setAutoUI(true) end
     Stable.Gate.Locked = false
     return true
