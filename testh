@@ -333,8 +333,8 @@ Frame.Parent = ScreenGui
 
 --// UI SIZE (auto-fits small screens). Change MAX_UI_SCALE to make it bigger/smaller.
 do
-    local MAX_UI_SCALE = 0.85
-    local MIN_UI_SCALE = 0.5
+    local MAX_UI_SCALE = 0.70
+    local MIN_UI_SCALE = 0.45
     local scale = MAX_UI_SCALE
     pcall(function()
         local cam = Workspace.CurrentCamera
@@ -418,7 +418,7 @@ MainTabBtn.Position = UDim2.new(0, 0, 0, 0)
 MainTabBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
 MainTabBtn.BorderSizePixel = 0
 MainTabBtn.Text = "Main"
-MainTabBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
+MainTabBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
 MainTabBtn.TextSize = 13
 MainTabBtn.Font = Enum.Font.GothamBold
 MainTabBtn.Parent = TabBar
@@ -484,7 +484,7 @@ LeftPanel.BackgroundTransparency = 1
 LeftPanel.BorderSizePixel = 0
 LeftPanel.CanvasSize = UDim2.new(0, 0, 0, 0)
 LeftPanel.ScrollBarThickness = 3
-LeftPanel.ScrollBarImageColor3 = Color3.fromRGB(56, 189, 248)
+LeftPanel.ScrollBarImageColor3 = Color3.fromRGB(52, 211, 153)
 LeftPanel.Parent = Frame
 
 local LeftLayout = Instance.new("UIListLayout")
@@ -544,7 +544,7 @@ RankLbl.Size = UDim2.new(1, -58, 0, 14)
 RankLbl.Position = UDim2.new(0, 54, 0, 29)
 RankLbl.BackgroundTransparency = 1
 RankLbl.Text = "User"
-RankLbl.TextColor3 = Color3.fromRGB(56, 189, 248)
+RankLbl.TextColor3 = Color3.fromRGB(52, 211, 153)
 RankLbl.TextSize = 11
 RankLbl.Font = Enum.Font.GothamBold
 RankLbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -601,7 +601,7 @@ AutoToggleBtn.MouseButton1Click:Connect(function()
     AutoFarmEnabled = not AutoFarmEnabled
     if AutoFarmEnabled then
         AutoToggleBtn.Text = " Auto ON"
-        local themeCol = Color3.fromRGB(56, 189, 248)
+        local themeCol = Color3.fromRGB(52, 211, 153)
         AutoToggleBtn.TextColor3 = themeCol
         ToggleSwitch.BackgroundColor3 = themeCol
         SwitchCircle.Position = UDim2.new(1, -16, 0.5, -7)
@@ -662,8 +662,8 @@ local function StartCatchWatchdog()
                 if ScreenGui and ScreenGui.Parent then
                     AutoFarmEnabled = true
                     AutoToggleBtn.Text = " Auto ON"
-                    AutoToggleBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
-                    ToggleSwitch.BackgroundColor3 = Color3.fromRGB(56, 189, 248)
+                    AutoToggleBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
+                    ToggleSwitch.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
                     SwitchCircle.Position = UDim2.new(1, -16, 0.5, -7)
                     SwitchCircle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
                     SavePersistentConfig()
@@ -691,7 +691,7 @@ SettingsPanel.BorderSizePixel = 0
 SettingsPanel.Visible = false
 SettingsPanel.CanvasSize = UDim2.new(0, 0, 0, 0)
 SettingsPanel.ScrollBarThickness = 3
-SettingsPanel.ScrollBarImageColor3 = Color3.fromRGB(56, 189, 248)
+SettingsPanel.ScrollBarImageColor3 = Color3.fromRGB(52, 211, 153)
 
 local SettingsLayout = Instance.new("UIListLayout")
 SettingsLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -705,6 +705,7 @@ FilterCard.Size = UDim2.new(1, 0, 0, 38)
 FilterCard.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 FilterCard.BorderSizePixel = 0
 FilterCard.LayoutOrder = 3
+FilterCard.Visible = false
 FilterCard.Parent = LeftPanel
 
 local FilterCardCorner = Instance.new("UICorner")
@@ -741,7 +742,7 @@ RarityFilterContainer.Name = "RarityFilterContainer"
 RarityFilterContainer.Size = UDim2.new(1, 0, 0, 144)
 RarityFilterContainer.BackgroundColor3 = Color3.fromRGB(24, 24, 27)
 RarityFilterContainer.BorderSizePixel = 0
-RarityFilterContainer.Visible = false
+RarityFilterContainer.Visible = true
 RarityFilterContainer.LayoutOrder = 4
 RarityFilterContainer.Parent = LeftPanel
 
@@ -789,7 +790,7 @@ local function CreateCheckbox(name, color, key, order, container, filterTable, c
     local checkIndicator = Instance.new("Frame")
     checkIndicator.Size = UDim2.new(0, 16, 0, 16)
     checkIndicator.Position = UDim2.new(1, -16, 0.5, -8)
-    checkIndicator.BackgroundColor3 = filterTable[key] and Color3.fromRGB(139, 92, 246) or Color3.fromRGB(58, 58, 64)
+    checkIndicator.BackgroundColor3 = filterTable[key] and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(58, 58, 64)
     checkIndicator.BorderSizePixel = 0
     checkIndicator.Parent = btn
 
@@ -812,7 +813,7 @@ local function CreateCheckbox(name, color, key, order, container, filterTable, c
     btn.MouseButton1Click:Connect(function()
         filterTable[key] = not filterTable[key]
         checkMark.Visible = filterTable[key]
-        checkIndicator.BackgroundColor3 = filterTable[key] and Color3.fromRGB(139, 92, 246) or Color3.fromRGB(58, 58, 64)
+        checkIndicator.BackgroundColor3 = filterTable[key] and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(58, 58, 64)
         if callback then callback() end
         SavePersistentConfig()
     end)
@@ -826,7 +827,7 @@ CreateCheckbox("Low", Color3.fromRGB(52, 211, 153), "Low", 4, RarityFilterContai
 local IsFilterOpen = false
 FilterToggleBtn.MouseButton1Click:Connect(function()
     IsFilterOpen = not IsFilterOpen
-    RarityFilterContainer.Visible = IsFilterOpen
+    RarityFilterContainer.Visible = true
     FilterToggleBtn.Text = IsFilterOpen and " Filters v" or " Filters >"
 end)
 
@@ -885,7 +886,7 @@ BulletLabel.Name = "BulletLabel"
 BulletLabel.Size = UDim2.new(0, 14, 1, 0)
 BulletLabel.BackgroundTransparency = 1
 BulletLabel.Text = "●"
-BulletLabel.TextColor3 = Color3.fromRGB(56, 189, 248)
+BulletLabel.TextColor3 = Color3.fromRGB(52, 211, 153)
 BulletLabel.TextSize = 11
 BulletLabel.Font = Enum.Font.GothamBold
 BulletLabel.LayoutOrder = 1
@@ -896,7 +897,7 @@ TrackerTextLabel.Name = "TrackerTextLabel"
 TrackerTextLabel.Size = UDim2.new(1, -20, 1, 0)
 TrackerTextLabel.BackgroundTransparency = 1
 TrackerTextLabel.Text = "Live Horse Tracker (0)"
-TrackerTextLabel.TextColor3 = Color3.fromRGB(56, 189, 248)
+TrackerTextLabel.TextColor3 = Color3.fromRGB(52, 211, 153)
 TrackerTextLabel.TextSize = 15
 TrackerTextLabel.Font = Enum.Font.GothamBold
 TrackerTextLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -939,7 +940,7 @@ ScrollFrame.BackgroundTransparency = 1
 ScrollFrame.BorderSizePixel = 0
 ScrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
 ScrollFrame.ScrollBarThickness = 3
-ScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(56, 189, 248)
+ScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(52, 211, 153)
 ScrollFrame.Parent = RightPanel
 
 local ScrollFrameStroke = Instance.new("UIStroke")
@@ -1101,7 +1102,7 @@ local function CreateActionRow(parent, yPos)
     local GenerateBtn = Instance.new("TextButton")
     GenerateBtn.Size = UDim2.new(0, 80, 0, 24)
     GenerateBtn.Position = UDim2.new(1, -90, 0, yPos)
-    GenerateBtn.BackgroundColor3 = Color3.fromRGB(139, 92, 246)
+    GenerateBtn.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
     GenerateBtn.BorderSizePixel = 0
     GenerateBtn.Text = "Generate"
     GenerateBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -1183,7 +1184,7 @@ RemoteSpyBtn.MouseButton1Click:Connect(function()
     remoteSpyEnabled = not remoteSpyEnabled
     if remoteSpyEnabled then
         RemoteSpyBtn.Text = "RemoteSpy: ON"
-        RemoteSpyBtn.BackgroundColor3 = Color3.fromRGB(56, 189, 248)
+        RemoteSpyBtn.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
         RemoteSpyBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
         pcall(function()
             loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-SimpleSpy-PLUS-204560"))()
@@ -1207,7 +1208,7 @@ LassoSideDropdownBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
 LassoSideDropdownBtn.BorderSizePixel = 0
 LassoSideDropdownBtn.ZIndex = 15
 LassoSideDropdownBtn.Text = "Select v"
-LassoSideDropdownBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
+LassoSideDropdownBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
 LassoSideDropdownBtn.TextSize = 12
 LassoSideDropdownBtn.Font = Enum.Font.GothamBold
 LassoSideDropdownBtn.Parent = LassoConfigCard
@@ -1327,7 +1328,7 @@ LassoGenBtn.MouseButton1Click:Connect(function()
         ConfiguredLassoUID = foundUID
         UidTextBox.Text = foundUID
         LassoStatus.Text = "UID Found"
-        LassoStatus.TextColor3 = Color3.fromRGB(56, 189, 248)
+        LassoStatus.TextColor3 = Color3.fromRGB(52, 211, 153)
         local lassoUI = findUIElement(LocalPlayer:WaitForChild("PlayerGui"), "Lasso Read Only")
         if lassoUI and (lassoUI:IsA("TextBox") or lassoUI:IsA("TextLabel")) then
             lassoUI.Text = foundUID
@@ -1351,7 +1352,7 @@ CatchDropdownBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
 CatchDropdownBtn.BorderSizePixel = 0
 CatchDropdownBtn.ZIndex = 15
 CatchDropdownBtn.Text = "Select v"
-CatchDropdownBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
+CatchDropdownBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
 CatchDropdownBtn.TextSize = 12
 CatchDropdownBtn.Font = Enum.Font.GothamBold
 CatchDropdownBtn.Parent = CatchConfigCard
@@ -1420,7 +1421,7 @@ TravelDropdownBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
 TravelDropdownBtn.BorderSizePixel = 0
 TravelDropdownBtn.ZIndex = 15
 TravelDropdownBtn.Text = "Select v"
-TravelDropdownBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
+TravelDropdownBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
 TravelDropdownBtn.TextSize = 12
 TravelDropdownBtn.Font = Enum.Font.GothamBold
 TravelDropdownBtn.Parent = TravelConfigCard
@@ -1591,7 +1592,7 @@ local function SwitchTab(tabName)
 
     if tabName == "Main" then
         MainTabBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
-        MainTabBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
+        MainTabBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
         SettingTabBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 23)
         SettingTabBtn.TextColor3 = Color3.fromRGB(161, 161, 170)
         BulletLabel.Visible = true
@@ -1600,19 +1601,19 @@ local function SwitchTab(tabName)
         ScrollFrame.Visible = true
         SortContainer.Visible = true
         SettingsPanel.Visible = false
-        BulletLabel.TextColor3 = Color3.fromRGB(56, 189, 248)
-        TrackerTextLabel.TextColor3 = Color3.fromRGB(56, 189, 248)
-        ScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(56, 189, 248)
+        BulletLabel.TextColor3 = Color3.fromRGB(52, 211, 153)
+        TrackerTextLabel.TextColor3 = Color3.fromRGB(52, 211, 153)
+        ScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(52, 211, 153)
         SortBtn.Text = "Island: " .. SelectedMainIsland .. " v"
         if AutoFarmEnabled then
-            AutoToggleBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
-            ToggleSwitch.BackgroundColor3 = Color3.fromRGB(56, 189, 248)
+            AutoToggleBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
+            ToggleSwitch.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
         end
     else
         MainTabBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 23)
         MainTabBtn.TextColor3 = Color3.fromRGB(161, 161, 170)
         SettingTabBtn.BackgroundColor3 = Color3.fromRGB(39, 39, 43)
-        SettingTabBtn.TextColor3 = Color3.fromRGB(56, 189, 248)
+        SettingTabBtn.TextColor3 = Color3.fromRGB(52, 211, 153)
         BulletLabel.Visible = false
         TrackerTextLabel.Visible = false
         HeaderCard.Visible = false
@@ -1945,7 +1946,7 @@ local function CreateHorseEntry(data)
     UniqueHairLabel.Size = UDim2.new(0.12, 0, 1, 0)
     UniqueHairLabel.Position = UDim2.new(0.70, 10, 0, 0)
     UniqueHairLabel.BackgroundTransparency = 1
-    UniqueHairLabel.TextColor3 = Color3.fromRGB(56, 189, 248)
+    UniqueHairLabel.TextColor3 = Color3.fromRGB(52, 211, 153)
     UniqueHairLabel.TextSize = 13
     UniqueHairLabel.Font = Enum.Font.GothamBold
     UniqueHairLabel.TextXAlignment = Enum.TextXAlignment.Center
@@ -1958,7 +1959,7 @@ local function CreateHorseEntry(data)
     CatchBtn.BorderSizePixel = 0
     CatchBtn.Text = "Catch"
     CatchBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
-    CatchBtn.BackgroundColor3 = Color3.fromRGB(56, 189, 248)
+    CatchBtn.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
     CatchBtn.TextSize = 12
     CatchBtn.Font = Enum.Font.GothamBold
     CatchBtn.Parent = Entry
@@ -2017,10 +2018,10 @@ local function RefreshList()
         entry.NameLabel.Text = horseData.Name
         entry.IslandLabel.Text = horseData.Island
         entry.UniqueHairLabel.Text = horseData.UniqueHairText
-        entry.UniqueHairLabel.TextColor3 = (horseData.UniqueHairText == "✓") and Color3.fromRGB(56, 189, 248) or Color3.fromRGB(239, 68, 68)
+        entry.UniqueHairLabel.TextColor3 = (horseData.UniqueHairText == "✓") and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(239, 68, 68)
 
         local isTargeting = (ActiveWalkTarget == horseData.Model)
-        local themeColor = Color3.fromRGB(56, 189, 248)
+        local themeColor = Color3.fromRGB(52, 211, 153)
         entry.WalkBtn.BackgroundColor3 = isTargeting and Color3.fromRGB(244, 63, 94) or themeColor
         entry.WalkBtn.TextColor3 = isTargeting and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(0, 0, 0)
         entry.WalkBtn.Text = isTargeting and "Stop" or "Catch"
@@ -2090,14 +2091,14 @@ LoadPersistentConfig = function()
                     CatchRemoteBox.Text = decoded.CatchRemote
                     if decoded.CatchRemote ~= "" then
                         CatchGenStatus.Text = "Saved: " .. decoded.CatchRemote
-                        CatchGenStatus.TextColor3 = Color3.fromRGB(56, 189, 248)
+                        CatchGenStatus.TextColor3 = Color3.fromRGB(52, 211, 153)
                     end
                 end
                 if decoded.TravelRemote then
                     TravelRemoteBox.Text = decoded.TravelRemote
                     if decoded.TravelRemote ~= "" then
                         TravelGenStatus.Text = "Saved: " .. decoded.TravelRemote
-                        TravelGenStatus.TextColor3 = Color3.fromRGB(56, 189, 248)
+                        TravelGenStatus.TextColor3 = Color3.fromRGB(52, 211, 153)
                     end
                 end
                 if decoded.LassoType then
@@ -2108,7 +2109,7 @@ LoadPersistentConfig = function()
                     ConfiguredLassoUID = decoded.LassoUID
                     UidTextBox.Text = decoded.LassoUID
                     LassoStatus.Text = "UID Loaded"
-                    LassoStatus.TextColor3 = Color3.fromRGB(56, 189, 248)
+                    LassoStatus.TextColor3 = Color3.fromRGB(52, 211, 153)
                     local lassoUI = findUIElement(LocalPlayer:WaitForChild("PlayerGui"), "Lasso Read Only")
                     if lassoUI and (lassoUI:IsA("TextBox") or lassoUI:IsA("TextLabel")) then
                         lassoUI.Text = decoded.LassoUID
@@ -2132,7 +2133,7 @@ LoadPersistentConfig = function()
                                 if chkBtn then
                                     local indicator = chkBtn:FindFirstChildOfClass("Frame")
                                     if indicator then
-                                        indicator.BackgroundColor3 = v and Color3.fromRGB(139, 92, 246) or Color3.fromRGB(58, 58, 64)
+                                        indicator.BackgroundColor3 = v and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(58, 58, 64)
                                         local mark = indicator:FindFirstChildOfClass("TextLabel")
                                         if mark then
                                             mark.Visible = v
@@ -2147,7 +2148,7 @@ LoadPersistentConfig = function()
                     AutoFarmEnabled = decoded.AutoFarmEnabled
                     if AutoFarmEnabled then
                         AutoToggleBtn.Text = " Auto ON"
-                        local themeCol = Color3.fromRGB(56, 189, 248)
+                        local themeCol = Color3.fromRGB(52, 211, 153)
                         AutoToggleBtn.TextColor3 = themeCol
                         ToggleSwitch.BackgroundColor3 = themeCol
                         SwitchCircle.Position = UDim2.new(1, -16, 0.5, -7)
@@ -2163,7 +2164,7 @@ LoadPersistentConfig = function()
                 if decoded.RemoteSpyEnabled ~= nil and decoded.RemoteSpyEnabled then
                     remoteSpyEnabled = true
                     RemoteSpyBtn.Text = "RemoteSpy: ON"
-                    RemoteSpyBtn.BackgroundColor3 = Color3.fromRGB(56, 189, 248)
+                    RemoteSpyBtn.BackgroundColor3 = Color3.fromRGB(52, 211, 153)
                     RemoteSpyBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
                     pcall(function()
                         loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-SimpleSpy-PLUS-204560"))()
@@ -2197,10 +2198,10 @@ local C = {
     text = Color3.fromRGB(244, 244, 245),
     muted = Color3.fromRGB(113, 113, 122),
     dim = Color3.fromRGB(161, 161, 170),
-    green = Color3.fromRGB(56, 189, 248),
+    green = Color3.fromRGB(52, 211, 153),
     red = Color3.fromRGB(239, 68, 68),
     amber = Color3.fromRGB(251, 191, 36),
-    indigo = Color3.fromRGB(139, 92, 246),
+    indigo = Color3.fromRGB(52, 211, 153),
     dark = Color3.fromRGB(125, 35, 40),
     black = Color3.fromRGB(0, 0, 0),
     white = Color3.fromRGB(255, 255, 255),
@@ -2361,7 +2362,7 @@ for i, b in ipairs(tabList) do
     b.AutoButtonColor = false
     local st = Instance.new("UIStroke")
     st.Name = "ActiveStroke"
-    st.Color = Color3.fromRGB(56, 189, 248)
+    st.Color = Color3.fromRGB(52, 211, 153)
     st.Thickness = 1.2
     st.Transparency = 0.35
     st.Enabled = false
@@ -2375,7 +2376,7 @@ local function setTabColors(active)
         b.BackgroundColor3 = on and C.btn or Color3.fromRGB(20, 20, 23)
         b.TextColor3 = on and C.green or C.dim
         local st = b:FindFirstChild("ActiveStroke")
-        if st then st.Enabled = on end
+        if st then st.Enabled = false end
     end
 end
 setTabColors("Main")
@@ -4283,7 +4284,7 @@ task.spawn(function()
                         local lName = LassoNameBox and LassoNameBox.Text ~= "" and LassoNameBox.Text or SelectedLasso
                         local countdown = CatchCountdownRemaining or CATCH_TIMEOUT_SECONDS
                         StatusText.Text = "STATUS: Catching (" .. lName .. ")... [" .. tostring(countdown) .. "s]"
-                        StatusText.TextColor3 = Color3.fromRGB(56, 189, 248)
+                        StatusText.TextColor3 = Color3.fromRGB(52, 211, 153)
                     end
 
                     pcall(function()
@@ -4328,7 +4329,7 @@ task.spawn(function()
                 StatusText.TextColor3 = Color3.fromRGB(148, 163, 184)
             else
                 StatusText.Text = "STATUS: Searching on " .. SelectedMainIsland .. "..."
-                StatusText.TextColor3 = Color3.fromRGB(56, 189, 248)
+                StatusText.TextColor3 = Color3.fromRGB(52, 211, 153)
             end
         end
 
@@ -4455,7 +4456,7 @@ end)
 --// UI SKIN (minimal): zinc + sky, gradient border, shimmering title, hover outlines
 --// ============================================================================
 ;_G.__NORMS_GUARD("section 6 (skin)", function()
-    local sky, violet = Color3.fromRGB(56, 189, 248), Color3.fromRGB(139, 92, 246)
+    local sky, violet = Color3.fromRGB(52, 211, 153), Color3.fromRGB(228, 228, 231)
 
     local bg = Instance.new("UIGradient")
     bg.Rotation = 90
@@ -4472,11 +4473,19 @@ end)
 
     -- one title: "NORMS Horse Tracker" with a light that sweeps from left to right
     local sub = TitleBar:FindFirstChild("Subtitle")
-    if sub then sub.Visible = false end
-    TitleText.Text = "NORMS  Horse Tracker"
-    TitleText.Size = UDim2.new(0, 230, 1, 0)
-    TitleText.TextSize = 16
-    TitleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    TitleText.Text = "NORMS"
+    TitleText.Size = UDim2.new(0, 46, 1, 0)
+    TitleText.Position = UDim2.new(0, 14, 0, 0)
+    TitleText.TextSize = 13
+    if sub then
+        sub.Visible = true
+        sub.Position = UDim2.new(0, 62, 0, 1)
+        sub.Size = UDim2.new(0, 90, 1, 0)
+        sub.Text = "Horse Tracker"
+        sub.TextSize = 10
+        sub.Font = Enum.Font.Gotham
+        sub.TextColor3 = Color3.fromRGB(113, 113, 122)
+    end
     local function shimmer(label, base)
         label.TextColor3 = Color3.fromRGB(255, 255, 255)
         local g = Instance.new("UIGradient")
@@ -4509,7 +4518,7 @@ end)
 
     -- hover outline on every solid button (does not touch the colours the script changes at runtime)
     local function skinButton(b)
-        if not b:IsA("TextButton") or b.BackgroundTransparency >= 1 or b:FindFirstChild("HoverStroke") then return end
+        if not b:IsA("TextButton") or b.Parent == TabBar or b == MinimizedSquare or b.BackgroundTransparency >= 1 or b:FindFirstChild("HoverStroke") then return end
         b.AutoButtonColor = false
         local st = Instance.new("UIStroke")
         st.Name = "HoverStroke"
